@@ -1,20 +1,52 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosas para ti</title>
 <style>
-body{margin:0;background:radial-gradient(ellipse at 50% 44%,#552031,#210e1b 55%,#100910);color:#ffe5cc;text-align:center;height:100dvh;overflow:hidden}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#602337,#260e1f 56%,#120913);color:#ffe9d3;text-align:center;font:14px system-ui}
 canvas{width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-header,footer{position:absolute;width:100%;pointer-events:none}header{top:4%}h1{font:italic  normal clamp(34px,7vh,74px) Georgia,serif;margin:0}p{font:13px system-ui;color:#edc8bf;margin:9px 0}footer{bottom:3%}button{pointer-events:auto;background:#250e1ec9;color:inherit;border:1px solid #ffdab343;border-radius:24px;padding:11px 17px;font:14px system-ui;margin:3px;cursor:pointer}button:hover{background:#ffe0bf22}
+header,footer{position:absolute;width:100%;pointer-events:none}
+header{top:3.4%}h1{font:italic clamp(36px,7vh,76px) Georgia,serif;margin:3px 0}
+small{font:600 10px system-ui;letter-spacing:3px;color:#edbb94}
+p{font:14px system-ui;color:#f2cfc7;margin:6px 0}
+footer{bottom:max(2%,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:9px}
+button{pointer-events:auto;cursor:pointer;color:inherit;font:500 14px system-ui;border:1px solid #ffd9bc40;background:#291020dc;border-radius:40px;min-height:44px;min-width:44px;padding:0 15px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button:hover{border-color:#ffe3ca}button:active{transform:scale(.96)}
+.row{display:flex;gap:7px;align-items:center}
+
+#home{padding:0}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#motion[aria-pressed=true]{color:#491427;background:#ffd8ba}
+footer p{font-size:12px;margin:0;color:#dfc3bd}
+#grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s infinite}
+@keyframes pulse{0%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
+@media(max-height:530px){header{width:25%;top:30%;left:1%}header small,footer p{display:none}footer{right:1%;width:24%;bottom:20%}.row{flex-wrap:wrap;justify-content:center}}
+@media(max-width:365px){button{padding:0 10px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){#grip{animation:none}}
 </style>
-<header><h1>Para ti</h1><p>Una rosa por cada sonrisa que me regalas.</p></header>
-<canvas id="ramo" aria-label="Ramo tridimensional de rosas rojas"></canvas>
-<footer><button id="spin">Girar 360°</button><button id="home">Restablecer</button><p>Arrastra para girar · Pellizca para acercar</p></footer>
+<header><small>✧　 DOCE ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
+<canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar e inclinar." tabindex="0"></canvas>
+<div id="grip"></div>
+<footer><div class="row">
+<button id="motion" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg>Inclinar</button>
+<button id="near"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg><span>Acercar</span></button>
+<button id="home" aria-label="Restablecer vista" title="Restablecer vista"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+</div><p>Gira las flores con un dedo · Acerca con dos</p>
+</footer>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('webgl',{antialias:true});
 if(!g){document.querySelector('footer').innerText='Abre el archivo en un navegador con WebGL habilitado.';throw Error('WebGL')}
 const prog=g.createProgram();
 function shader(type,s){let h=g.createShader(type);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));g.attachShader(prog,h)}
-shader(g.VERTEX_SHADER,`attribute vec3 pos,nor,col;attribute vec2 uv;varying vec2 st;uniform vec2 angle,scale;uniform float focus; varying vec3 c,n;
+shader(g.VERTEX_SHADER,`attribute vec2 flex; uniform vec3 wrist; uniform vec2 bend; attribute vec3 pos,nor,col;attribute vec2 uv;varying vec2 st;uniform vec2 angle,scale;uniform float focus; varying vec3 c,n;
 vec3 turn(vec3 p){vec2 a=cos(angle),b=sin(angle);p.xz=mat2(a.x,-b.x,b.x,a.x)*p.xz;p.yz=mat2(a.y,b.y,-b.y,a.y)*p.yz;return p;}
-void main(){vec3 p=turn(pos-vec3(0.,focus,0.));gl_Position=vec4(p.xy*scale,-p.z*.09,1.-p.z*.027);n=turn(nor);c=col;st=uv;}`);
+void main(){vec3 q=pos+vec3(0.,1.8,0.);
+float lever=clamp(q.y*.32,0.,1.3);
+vec3 p=turn(q);
+p.xy=mat2(cos(wrist.x),sin(wrist.x),-sin(wrist.x),cos(wrist.x))*p.xy;
+p.xy+=bend*(lever*lever*flex.x + flex.y);
+p.y-=1.8+focus;
+p.x+=wrist.y;
+p.y+=wrist.z;
+gl_Position=vec4(p.xy*scale,-p.z*.09,1.-p.z*.027);n=turn(nor);n.xy=mat2(cos(wrist.x),sin(wrist.x),-sin(wrist.x),cos(wrist.x))*n.xy;c=col;st=uv;}`);
 shader(g.FRAGMENT_SHADER,`precision highp float;varying vec2 st;varying vec3 c,n;
 void main(){vec3 N=normalize(n);if(N.z<0.)N=-N;float l=dot(N,normalize(vec3(-.55,.78,.48)));
 float edge=pow(1.-abs(N.z),3.);float shine=pow(max(dot(N,normalize(vec3(-.35,.55,.85))),0.),14.);
@@ -35,13 +67,16 @@ outColor=c*(.6+.46*l+veins+.08*grain)+vec3(.09,.13,.115)*shine;
 gl_FragColor=vec4(outColor,1.);}`);
 g.linkProgram(prog);g.useProgram(prog);g.enable(g.DEPTH_TEST);
 const {sin,cos,PI}=Math,T=2*PI,add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k),sub=(a,b)=>add(a,mul(b,-1)),unit=a=>mul(a,1/(Math.hypot(...a)||1)),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],mix=(a,b,t)=>add(a,mul(sub(b,a),t));
-let data=[],indices=[],seed=91;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+let stiffness=.7,ribbon=false,fast=[],data=[],indices=[],seed=91;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 function grid(w,h,point,color){
- let start=data.length/11;
+ let start=data.length/13;
  for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
  let u=i/w,v=j/h,p=point(u,v),n=unit(cross(sub(point(u+.001,v),point(u-.001,v)),sub(point(u,v+.001),point(u,v-.001))));
- data.push(...p,...n,...color(u,v),u,v);
- let k=start+j*(w+1)+i;if(i<w&&j<h)indices.push(k,k+1,k+w+1,k+1,k+w+2,k+w+1)
+ data.push(...p,...n,...color(u,v),u,v,stiffness,ribbon?v*v*2:0);
+ let k=start+j*(w+1)+i;
+ let dx=w===24?3:w%2===0&&w>=6?2:1,dy=h===12?3:h%2===0&&h>=6?2:1;
+ if(i<w&&j<h&&i%dx===0&&j%dy===0){let b=k+dy*(w+1);fast.push(k,k+dx,b,k+dx,b+dx,b)}
+ if(i<w&&j<h)indices.push(k,k+1,k+w+1,k+1,k+w+2,k+w+1)
  }}
 const green=[.125,.325,.19],gold=[.96,.66,.34],up=[0,1,0];
 function tube(a,b,r,c){let x=unit(cross(sub(b,a),[0,0,1])),y=unit(cross(sub(b,a),x));grid(8,1,(u,v)=>add(mix(a,b,v),add(mul(x,r*cos(T*u)),mul(y,r*sin(T*u)))),()=>c)}
@@ -55,7 +90,7 @@ function rose(p,axis,size){
  for(let i=0;i<36;i++){
  let t=i/35,a=phase+2.4*i+.27*rand(),span=(1.74-.89*t)*(.9+.22*rand()),red=[.72+.2*rand(),.021+.048*rand(),.077+.074*rand()];
  let curl=.6+.74*rand(),skew=rand()-.5,delta=rand()*.076,fold=rand()*T;
- grid(26,14,(u,v)=>{
+ grid(24,12,(u,v)=>{
  let d=2*u-1,b=a+d*span+.35*(1-t)*v,lip=v**5,mid=1-d*d;
  let roll=lip*t*curl*(.19+.075*cos(5*d+fold))*(.28+.72*mid);
  let wave=.028*sin(8*d+fold)+.014*sin(15*d+a)+.006*sin(31*d+fold);
@@ -70,36 +105,182 @@ function rose(p,axis,size){
 }
 let tie=[0,-1.8,0];
 function flower(x,y,z,s){
- let axis=unit([x*.31,.27+(y-1.3)*.31,z<0?-.93:.93]),base=rose([x,y,z],axis,s),k=add(tie,[(rand()-.5)*.32,0,(rand()-.5)*.32]);
+ stiffness=.56+.38*sin(x*7+y*4+z);let axis=unit([x*.31,.27+(y-1.3)*.31,z<0?-.93:.93]),base=rose([x,y,z],axis,s),k=add(tie,[(rand()-.5)*.32,0,(rand()-.5)*.32]);
  tube(k,base,.048,green);tube(k,add(k,[-x*.15,-1.42-rand()*.46,-z*.23]),.048,green)
 }
 flower(0,1.36,1.15,1.07);
 for(let i=0;i<6;i++){let a=i*T/6;flower(1.75*cos(a),1.36+1.49*sin(a),.42,.95)}
 for(let i=0;i<5;i++){let a=i*T/5+.36;flower(1.48*cos(a),1.38+1.17*sin(a),-1.03,.86)}
 for(let i=0;i<27;i++){
+ stiffness=1+.4*cos(i);
  let a=i*T/27,b=[(2.64+rand()*.57)*cos(a),1.26+(2.15+rand()*.53)*sin(a),-1+rand()*1.2],k=mix([0,.6,-.64],b,.44);
  tube(tie,k,.028,green);leaf(k,b,.26+.19*rand(),rand()*2-1)
 }
-for(let sign of [-1,1]){
- grid(10,36,(u,v)=>[sign*(.05+1.08*sin(PI*v)+.1*u),-1.8+.32*sin(T*v)+.32*sin(PI*v)+.3*(u-.5),.36+.28*cos(PI*v)+.08*sin(PI*u)],(u,v)=>mul(gold,.76+.21*sin(PI*u)+.19*cos(T*v)));
- grid(9,24,(u,v)=>[sign*(.09+v*.93+.12*sin(5*v)+.37*(u-.5)),-1.81-v*(1.25+.19*sign)+.18*Math.abs(2*u-1)*v,.31+.18*sin(8*v+u)],(u,v)=>mul(gold,.86+.18*sin(5*u+v)))
+// Fine branching sprigs around the roses
+function bud(p,r){
+ grid(6,4,(u,v)=>add(p,mul([cos(T*u)*sin(PI*v),cos(PI*v),sin(T*u)*sin(PI*v)],r*(1+.17*sin(5*T*u)))),(u,v)=>mul([1,.89,.69],.79+.19*v))
 }
-grid(20,12,(u,v)=>[.26*cos(T*u)*sin(PI*v),-1.8+.22*cos(PI*v),.48+.24*sin(T*u)*sin(PI*v)],()=>gold);
+for(let j=0;j<11;j++){
+ let a=T*j/11+.16;
+ stiffness=1.16+.3*sin(j);
+ let root=[2.1*cos(a),1.35+1.79*sin(a),.12];
+ tube(tie,root,.015,green);
+ for(let i=0;i<5;i++){
+ let b=a+(rand()-.5)*.31,r=2.4+.42*rand();
+ let end=[r*cos(b),1.35+.87*r*sin(b),.32+rand()*.47];
+ tube(root,end,.009,green);bud(end,.043+.032*rand());
+ }
+}
+stiffness=0;
+for(let sign of [-1,1]){
+ ribbon=false;
+ grid(10,36,(u,v)=>[sign*(.05+1.08*sin(PI*v)+.1*u),-1.8+.32*sin(T*v)+.32*sin(PI*v)+.3*(u-.5),.36+.28*cos(PI*v)+.08*sin(PI*u)],(u,v)=>mul(gold,.76+.21*sin(PI*u)+.19*cos(T*v)));
+ ribbon=true;grid(9,24,(u,v)=>[sign*(.09+v*.93+.12*sin(5*v)+.37*(u-.5)),-1.81-v*(1.25+.19*sign)+.18*Math.abs(2*u-1)*v,.31+.18*sin(8*v+u)],(u,v)=>mul(gold,.86+.18*sin(5*u+v)))
+}
+ribbon=false;grid(20,12,(u,v)=>[.26*cos(T*u)*sin(PI*v),-1.8+.22*cos(PI*v),.48+.24*sin(T*u)*sin(PI*v)],()=>gold);
 function buffer(type,arr){g.bindBuffer(type,g.createBuffer());g.bufferData(type,arr,g.STATIC_DRAW)}
 buffer(g.ARRAY_BUFFER,new Float32Array(data));
-['pos','nor','col','uv'].forEach((key,i)=>{let k=g.getAttribLocation(prog,key);g.enableVertexAttribArray(k);g.vertexAttribPointer(k,i===3?2:3,g.FLOAT,false,44,12*i)});
+['pos','nor','col','uv','flex'].forEach((key,i)=>{let k=g.getAttribLocation(prog,key);g.enableVertexAttribArray(k);g.vertexAttribPointer(k,i>=3?2:3,g.FLOAT,false,52,i===4?44:12*i)});
 if(!g.getExtension('OES_element_index_uint'))throw Error('WebGL indices');
-buffer(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices));
-let yaw=0,pitch=0,zoom=1,auto=false,last=0,points=new Map(),angle=g.getUniformLocation(prog,'angle'),scale=g.getUniformLocation(prog,'scale');
-function draw(){let w=canvas.width,h=canvas.height,s=zoom*Math.min(w/6.65,h/11.5)*2;g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform1f(g.getUniformLocation(prog,"focus"),Math.min(1,Math.max(0,zoom-1))*1.36);document.querySelector("header").hidden=zoom>1.23;g.uniform2f(angle,yaw,pitch);g.uniform2f(scale,s/w,s/h);g.drawElements(g.TRIANGLES,indices.length,g.UNSIGNED_INT,0)}
-function resize(){let d=Math.min(devicePixelRatio,2);canvas.width=innerWidth*d;canvas.height=innerHeight*d;draw()}onresize=resize;resize();
-let frame;function tick(t){yaw+=Math.min(50,t-last)*.00055;last=t;draw();frame=requestAnimationFrame(tick)}
-function play(b){cancelAnimationFrame(frame);auto=b;spin.textContent=b?'Pausar':'Girar 360°';if(b){last=performance.now();frame=requestAnimationFrame(tick)}}
-spin.onclick=()=>play(!auto);home.onclick=()=>{play(false);yaw=pitch=0;zoom=1;draw()};
-function magnify(f){zoom=Math.max(.6,Math.min(3,zoom*f));draw()}
-canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.001))};
-canvas.onpointerdown=e=>{play(false);canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
-canvas.onlostpointercapture=e=>points.delete(e.pointerId);
-function dist(){return Math.hypot(...sub(...points.values()))}
-canvas.onpointermove=e=>{let a=points.get(e.pointerId);if(!a)return;let d=points.size===2?dist():0;points.set(e.pointerId,[e.clientX,e.clientY]);if(d)return magnify(dist()/d);yaw+=(e.clientX-a[0])*.009;pitch=Math.max(-1.55,Math.min(1.55,pitch+(e.clientY-a[1])*.009));draw()}
+const full=indices.length,low=fast.length;
+buffer(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices.concat(fast)));
+indices=fast=data=null;
+const $=id=>document.getElementById(id), near=$('near'),motion=$('motion'),grip=$('grip');
+const loc=k=>g.getUniformLocation(prog,k), angle=loc('angle'),scale=loc('scale'),focus=loc('focus'),wrist=loc('wrist'),bend=loc('bend');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fingers=new Map();
+// yaw, pitch, roll, zoom, lateral and vertical grip displacement
+const rest=[0,0,0,1,0,0],pose=rest.slice(),goal=rest.slice(),speed=rest.map(()=>0);
+let frame=0,last=0,handle=false,inertia=0,lag=0,bounce=0,anchor,previousTap=0;
+let sensor=false,reference=null,tilt=[0,0],timer;
+function draw(moving){
+ const [y,p,r,z,x,h]=pose,w=canvas.width,H=canvas.height;
+ const unit=z*Math.min(w/(7.35+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/11.6),f=clamp(z-1,0,1)*1.36;
+ g.viewport(0,0,w,H);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+ g.uniform1f(focus,f);g.uniform2f(angle,y,p);g.uniform2f(scale,2*unit/w,2*unit/H);
+ g.uniform3f(wrist,r,x,h);g.uniform2f(bend,lag,bounce);
+ g.drawElements(g.TRIANGLES,moving?low:full,g.UNSIGNED_INT,moving?full*4:0);
+ grip.style.top=(50+180*unit/H)+'%';
+ document.querySelector('header').hidden=z>1.18;
+}
+function resize(){
+ const d=Math.min(1.8,devicePixelRatio,1500/Math.max(innerWidth,innerHeight));
+ canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;draw(false);
+}
+window.onresize=resize;resize();
+function wake(){
+ grip.hidden=true;
+ if(!frame){last=performance.now()-16;frame=requestAnimationFrame(step)}
+}
+function step(t){
+ let dt=clamp((t-last)/1000,.002,.65);last=t;
+ if(!fingers.size){goal[0]+=inertia*(1-Math.exp(-4.6*dt))/4.6;inertia*=Math.exp(-4.6*dt)}
+ let active=Math.abs(inertia)>.008;
+ for(let i=0;i<6;i++){
+ let target=goal[i]+(i===2?tilt[0]:i===1?tilt[1]:0);
+ let k=fingers.size?24:i===3?12:14;
+ let steps=Math.ceil(dt*120);
+ for(let j=0;j<steps;j++){
+ speed[i]+=((target-pose[i])*k*k-speed[i]*k*(fingers.size?1.76:1.55))*dt/steps;
+ pose[i]+=speed[i]*dt/steps;
+ }
+ if(Math.abs(speed[i])>.009||Math.abs(target-pose[i])>.001)active=true;
+ else {pose[i]=target;speed[i]=0}
+ }
+ let a=1-Math.exp(-dt*12);
+ lag+=(clamp(speed[2]*.12-speed[4]*.045+speed[0]*.018,-.25,.25)-lag)*a;
+ bounce+=(clamp(-speed[5]*.04+speed[1]*.03,-.13,.13)-bounce)*a;
+ if(Math.abs(lag)+Math.abs(bounce)>.004)active=true;
+ if(reduced){for(let i=0;i<6;i++)pose[i]=goal[i]+(i===2?tilt[0]:i===1?tilt[1]:0);speed.fill(0);inertia=lag=bounce=0;active=false}
+ if(!active)lag=bounce=0;
+ draw(active);frame=active?requestAnimationFrame(step):0;
+}
+function zoomTo(z){
+ goal[3]=clamp(z,.75,3);
+ near.querySelector('span').textContent=goal[3]>1.2?'Alejar':'Acercar';wake()
+}
+near.onclick=()=>zoomTo(goal[3]>1.2?1:2.25);
+function reset(){
+ inertia=0;reference=null;tilt=[0,0];speed.fill(0);rest.forEach((x,i)=>goal[i]=x);zoomTo(1)
+}
+$('home').onclick=reset;
+canvas.onwheel=e=>{e.preventDefault();zoomTo(goal[3]*Math.exp(-e.deltaY*.001))};
+const distance=()=>Math.hypot(...sub(...Array.from(fingers.values()).slice(0,2)));
+canvas.onpointerdown=e=>{
+ if(fingers.size>=2)return;
+ canvas.setPointerCapture(e.pointerId);inertia=0;
+ let {clientX:x,clientY:y}=e;
+ fingers.set(e.pointerId,[x,y]);
+ handle=y>innerHeight*.57&&pose[3]<1.3;
+ anchor={x,y,t:e.timeStamp,when:e.timeStamp,tap:fingers.size===1};
+ if(fingers.size===1)goal[0]=pose[0];wake()
+};
+canvas.onpointermove=e=>{
+ let prev=fingers.get(e.pointerId);if(!prev)return;
+ let d=fingers.size===2?distance():0,x=e.clientX,y=e.clientY;
+ fingers.set(e.pointerId,[x,y]);
+ if(fingers.size===2){if(d>2)zoomTo(goal[3]*distance()/d);return}
+ let dx=x-prev[0],dy=y-prev[1],m=Math.min(innerWidth,innerHeight);
+ if(Math.hypot(x-anchor.x,y-anchor.y)>6)anchor.tap=false;
+ if(handle){
+ goal[2]=clamp(goal[2]-dx*1.8/m,-.72,.72);
+ goal[4]=clamp(goal[4]+dx*1.35/m,-.68,.68);
+ goal[5]=clamp(goal[5]-dy*4/m,-.75,.75);
+ }else{
+ let delta=dx*5.5/m;goal[0]+=delta;
+ inertia=clamp(delta*1000/Math.max(10,e.timeStamp-anchor.when),-3,3);
+ }
+ goal[1]=clamp(goal[1]+dy*(handle?1.6:2.8)/m,-1.15,1.15);
+ anchor.when=e.timeStamp;wake()
+};
+function release(e){
+ if(!fingers.delete(e.pointerId))return;
+ if(fingers.size){anchor.tap=false;return}
+ if(e.timeStamp-anchor.when>90||handle||e.type!=='pointerup')inertia=0;
+ goal[2]=goal[4]=goal[5]=0;
+ if(handle)goal[1]=0;
+ if(anchor.tap&&e.type==='pointerup'&&e.timeStamp-anchor.t<320){
+ if(previousTap&&e.timeStamp-previousTap<350){near.click();previousTap=0}
+ else previousTap=e.timeStamp
+ }
+ wake()
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+canvas.onkeydown=e=>{
+ if(e.key==='Home')reset();
+ else if(e.key==='Enter')near.click();
+ else if(e.key.startsWith('Arrow')){
+ e.preventDefault();goal[0]+=(e.key==='ArrowRight')*.25-(e.key==='ArrowLeft')*.25;
+ goal[1]=clamp(goal[1]+(e.key==='ArrowDown')*.15-(e.key==='ArrowUp')*.15,-1.15,1.15);wake()
+ }
+};
+const hint=document.querySelector('header p'),initial=hint.textContent;
+function orient(e){
+ if(!sensor||e.beta==null||e.gamma==null)return;
+ clearTimeout(timer);
+ // Project gravity onto the display to avoid jumps around portrait vertical.
+ const b=e.beta*PI/180,c=e.gamma*PI/180;
+ const sample=[Math.atan2(sin(c)*cos(b),sin(b)),Math.asin(clamp(cos(b)*cos(c),-1,1))];
+ if(!reference)reference=sample;
+ let dr=sample[0]-reference[0],dp=sample[1]-reference[1];
+ let roll=clamp(Math.atan2(sin(dr),cos(dr)),-.48,.48),pitch=clamp(dp,-.55,.55);
+ if(Math.abs(roll-tilt[0])+Math.abs(pitch-tilt[1])>.018){tilt=[roll,pitch];wake()}
+}
+function stopSensor(){
+ sensor=false;clearTimeout(timer);removeEventListener('deviceorientation',orient);
+ reference=null;tilt=[0,0];motion.setAttribute('aria-pressed','false');hint.textContent=initial;wake()
+}
+if(window.DeviceOrientationEvent&&matchMedia('(pointer:coarse)').matches){
+ motion.hidden=false;motion.style.display='inline-flex';
+ motion.onclick=async()=>{
+ if(sensor){stopSensor();return}
+ try{
+ if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();
+ sensor=true;motion.setAttribute('aria-pressed','true');hint.textContent='Inclina el teléfono para mover el ramo';
+ addEventListener('deviceorientation',orient);
+ timer=setTimeout(()=>{stopSensor();hint.textContent='Sin sensor disponible. Desliza desde el lazo.'},3000)
+ }catch{stopSensor();hint.textContent='Usa el dedo para inclinar el ramo'}
+ }
+}
 </script></html>
