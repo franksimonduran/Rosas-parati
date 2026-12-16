@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosas para ti</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#602337,#260e1f 56%,#120913);color:#ffe9d3;text-align:center;font:14px system-ui}
+body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#986d68,#513341 54%,#20131e);color:#ffe9d3;text-align:center;font:14px system-ui}
 canvas{width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 header,footer{position:absolute;width:100%;pointer-events:none}
 header{top:3.4%}h1{font:italic clamp(36px,7vh,76px) Georgia,serif;margin:3px 0}
@@ -22,7 +22,7 @@ footer p{font-size:12px;margin:0;color:#dfc3bd}
 @media(max-width:365px){button{padding:0 10px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#grip{animation:none}}
 </style>
-<header><small>✧　 DOCE ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
+<header><small>✧　 37 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
 <canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar e inclinar." tabindex="0"></canvas>
 <div id="grip"></div>
 <footer><div class="row">
@@ -53,7 +53,15 @@ float edge=pow(1.-abs(N.z),3.);float shine=pow(max(dot(N,normalize(vec3(-.35,.55
 float u=st.x,v=st.y;
 float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
 vec3 outColor;
-if(c.r>c.g*3.){
+if(c.r<0.){
+ vec2 q=vec2(u*5.,v*4.+.35*sin(12.*u));
+ float d=length(fract(q)-.5);
+ if(u>.055&&u<.945&&v<.925&&v>.22&&abs(d-.31)>.079&&abs(fract(q.x)-.5)<.43)discard;
+ outColor=vec3(1.,.69,.19)*(.86+.24*sin(u*25.+v*7.))+.39*shine+.18*edge;
+}else if(c.b<0.){
+ float base=c.r*(.84+.26*l+.025*grain);
+ outColor=vec3(base,base*c.g,base*(-c.b))+.15*shine+.1*edge+.08*v*v;
+}else if(c.r>c.g*3.){
 float rib=u*103.+2.4*sin(17.*u+2.*v)+.65*sin(v*7.+u*48.);
 float veins=.017*sin(rib)+.013*sin(rib*2.3)+.009*sin(rib*5.2);
 float fuzz=pow(1.-abs(N.z),2.)*(.11+.16*max(l,0.));
@@ -74,7 +82,7 @@ function grid(w,h,point,color){
  let u=i/w,v=j/h,p=point(u,v),n=unit(cross(sub(point(u+.001,v),point(u-.001,v)),sub(point(u,v+.001),point(u,v-.001))));
  data.push(...p,...n,...color(u,v),u,v,stiffness,ribbon?v*v*2:0);
  let k=start+j*(w+1)+i;
- let dx=w===24?3:w%2===0&&w>=6?2:1,dy=h===12?3:h%2===0&&h>=6?2:1;
+ let dx=w===16?4:w%2===0&&w>=6?2:1,dy=h===8?2:h===12?3:h%2===0&&h>=6?2:1;
  if(i<w&&j<h&&i%dx===0&&j%dy===0){let b=k+dy*(w+1);fast.push(k,k+dx,b,k+dx,b+dx,b)}
  if(i<w&&j<h)indices.push(k,k+1,k+w+1,k+1,k+w+2,k+w+1)
  }}
@@ -82,62 +90,119 @@ const green=[.125,.325,.19],gold=[.96,.66,.34],up=[0,1,0];
 function tube(a,b,r,c){let x=unit(cross(sub(b,a),[0,0,1])),y=unit(cross(sub(b,a),x));grid(8,1,(u,v)=>add(mix(a,b,v),add(mul(x,r*cos(T*u)),mul(y,r*sin(T*u)))),()=>c)}
 function leaf(a,b,w,tilt){
  let x=unit(cross(sub(b,a),[tilt,.2,1])),y=unit(cross(x,sub(b,a)));
- grid(10,24,(u,v)=>{let d=2*u-1,s=sin(PI*v);return add(mix(a,b,v),add(mul(x,w*d*s*(1+.04*sin(42*v))),mul(y,w*s*(.6-.43*Math.abs(d)))))},(u,v)=>mul(green,(.68+.42*u)+.23*v))}
+ grid(4,6,(u,v)=>{let d=2*u-1,s=sin(PI*v);return add(mix(a,b,v),add(mul(x,w*d*s*(1+.04*sin(42*v))),mul(y,w*s*(.6-.43*Math.abs(d)))))},(u,v)=>mul(green,(.68+.42*u)+.23*v))}
 const expPetal=x=>Math.exp(-x*x*92);
 function rose(p,axis,size){
  let X=unit(cross(up,axis)),Y=cross(axis,X),phase=rand()*T;
  function local(a,r,z){return add(p,mul(add(add(mul(X,r*cos(a)),mul(Y,r*sin(a))),mul(axis,z)),size))}
- for(let i=0;i<36;i++){
- let t=i/35,a=phase+2.4*i+.27*rand(),span=(1.74-.89*t)*(.9+.22*rand()),red=[.72+.2*rand(),.021+.048*rand(),.077+.074*rand()];
+ for(let i=0;i<26;i++){
+ let t=i/25,a=phase+2.4*i+.27*rand(),span=(1.74-.89*t)*(.9+.22*rand()),red=[.72+.2*rand(),.021+.048*rand(),.077+.074*rand()];
  let curl=.6+.74*rand(),skew=rand()-.5,delta=rand()*.076,fold=rand()*T;
- grid(24,12,(u,v)=>{
+ grid(16,8,(u,v)=>{
  let d=2*u-1,b=a+d*span+.35*(1-t)*v,lip=v**5,mid=1-d*d;
  let roll=lip*t*curl*(.19+.075*cos(5*d+fold))*(.28+.72*mid);
  let wave=.028*sin(8*d+fold)+.014*sin(15*d+a)+.006*sin(31*d+fold);
  let r=.02+(.06+.83*t)*sin(v*(2.36-.54*t))+roll+.047*d*v+.022*mid*v*sin(4*d+a)+wave*lip+.036*t*sin(5*b+phase)*v;
  let z=-.65+v*(1.21-.20*t-.24*d*d+.11*d*skew+delta)+.12*sin(PI*v)-roll*.71+lip*(wave+.044*sin(4*d+a)-.033*expPetal(d-skew));
- return local(b,r,z)},(u,v)=>mix(mul(red,(.22+.84*v**2)*(.73+.27*t)*(.75+.25*sin(PI*u))),[1,.32,.41],.26*v**12))
+ return local(b,r,z)},(u,v)=>white?[ (.54+.49*v**1.7)*(.82+.18*t)*(.84+.16*sin(PI*u)),.88+.1*v,-.62-.31*v]:mix(mul(red,(.28+.81*v**2)*(.73+.27*t)*(.75+.25*sin(PI*u))),[1,.32,.41],.26*v**12))
  }
- grid(32,12,(u,v)=>local(T*u,.73*sin(v*PI*.67),-.64+.72*v),()=>[.22,.009,.034]);
+ grid(16,6,(u,v)=>local(T*u,.73*sin(v*PI*.67),-.64+.72*v),()=>white?[.48,.86,-.64]:[.22,.009,.034]);
  let base=local(0,0,-.55);
  for(let j=0;j<6;j++)leaf(base,local(j*T/6,.78,-.17),.14,.3);
  return base
 }
 let tie=[0,-1.8,0];
-function flower(x,y,z,s){
- stiffness=.56+.38*sin(x*7+y*4+z);let axis=unit([x*.31,.27+(y-1.3)*.31,z<0?-.93:.93]),base=rose([x,y,z],axis,s),k=add(tie,[(rand()-.5)*.32,0,(rand()-.5)*.32]);
- tube(k,base,.048,green);tube(k,add(k,[-x*.15,-1.42-rand()*.46,-z*.23]),.048,green)
-}
-flower(0,1.36,1.15,1.07);
-for(let i=0;i<6;i++){let a=i*T/6;flower(1.75*cos(a),1.36+1.49*sin(a),.42,.95)}
-for(let i=0;i<5;i++){let a=i*T/5+.36;flower(1.48*cos(a),1.38+1.17*sin(a),-1.03,.86)}
-for(let i=0;i<27;i++){
- stiffness=1+.4*cos(i);
- let a=i*T/27,b=[(2.64+rand()*.57)*cos(a),1.26+(2.15+rand()*.53)*sin(a),-1+rand()*1.2],k=mix([0,.6,-.64],b,.44);
- tube(tie,k,.028,green);leaf(k,b,.26+.19*rand(),rand()*2-1)
-}
-// Fine branching sprigs around the roses
-function bud(p,r){
- grid(6,4,(u,v)=>add(p,mul([cos(T*u)*sin(PI*v),cos(PI*v),sin(T*u)*sin(PI*v)],r*(1+.17*sin(5*T*u)))),(u,v)=>mul([1,.89,.69],.79+.19*v))
-}
-for(let j=0;j<11;j++){
- let a=T*j/11+.16;
- stiffness=1.16+.3*sin(j);
- let root=[2.1*cos(a),1.35+1.79*sin(a),.12];
- tube(tie,root,.015,green);
- for(let i=0;i<5;i++){
- let b=a+(rand()-.5)*.31,r=2.4+.42*rand();
- let end=[r*cos(b),1.35+.87*r*sin(b),.32+rand()*.47];
- tube(root,end,.009,green);bud(end,.043+.032*rand());
+// Rounded crown, staggered rows with different opening angles
+let white=false;
+const pattern=['R','WWRRRW','WRWWRRWWRRRW','RRWWRWWRRWRWRRWWRW'];
+for(let row=0;row<4;row++){
+ let count=pattern[row].length;
+ for(let i=0;i<count;i++){
+  let a=T*i/count+[0,.31,.04,.21][row],r=.81*row;
+  let x=r*cos(a)+.07*(rand()-.5),y=1.21+.82*r*sin(a),z=1.45-.176*r*r-.32*(y-1)+.11*rand();
+  white=pattern[row][i]==='W';
+  stiffness=.56+.17*sin(4*a);
+  let axis=unit([x*.39,.29+(y-1)*.45,1]),size=.515+.048*rand();
+  let base=rose([x,y,z],axis,size);
+  tube([x*.09,-1.8,-.04],base,.026,green)
  }
 }
+// Branching baby's breath
+function bud(p,r){
+ grid(6,4,(u,v)=>add(p,mul([cos(T*u)*sin(PI*v),cos(PI*v),sin(T*u)*sin(PI*v)],r*(1+.18*sin(5*T*u)))),(u,v)=>mul([1,.98,.93],.87+.17*v))
+}
+for(let j=0;j<32;j++){
+ let a=T*j/32+.03;
+ stiffness=.85+.16*sin(j);
+ let root=[2.42*cos(a),1.21+1.94*sin(a),.15-.68*sin(a)];
+ tube(tie,root,.012,green);
+ for(let i=0;i<4;i++){
+ let b=a+(rand()-.5)*.22,r=2.84+.42*rand();
+ let end=[r*cos(b),1.21+.82*r*sin(b),.23-.65*sin(b)+rand()*.28];
+ tube(root,end,.008,[.42,.51,.32]);bud(end,.035+.042*rand());
+ let twig=add(mix(root,end,.65),[.12*rand()-.06,.15*rand()-.075,.09]);
+ tube(mix(root,end,.36),twig,.006,green);bud(twig,.03+.028*rand());
+ }
+}
+// Overlapping folded matte paper panels, cut on the bias
+stiffness=.32;
+const charcoal=[.112,.108,.128];
+for(let j=0;j<12;j++){
+ let a=j*T/12,front=sin(a),side=cos(a);
+ let h=1.46-3.21*front+.22*sin(5*a),width=3.17+.12*cos(3*a);
+ grid(32,16,(u,v)=>{
+ let t=u*2-1,theta=a+.51*t+.23*(1-v);
+ let fold=.085*Math.sin(5*t+j)+.055*Math.sin(10*t+j);
+ let r=.295+(width+fold-.16*t*t)*v**1.13;
+ let top=h-1.27*Math.abs(t-.12)+.12*t;
+ if(front>.01){
+   let lateral=Math.abs(cos(theta));
+   top=-1.05+1.02*lateral*lateral-.23*Math.abs(t);
+   r=.29+(2.39+fold-.23*t*t)*v**1.2;
+ }
+ return [r*cos(theta),-1.81+(top+1.81)*v,r*sin(theta)*(front>.01?.84:.66)-.28*v]
+ },(u,v)=>mul(charcoal,(.77+.35*u+.22*v)*(v>.99?1.42:1)))
+}
+// Inner sleeve
+grid(96,14,(u,v)=>{
+ let a=T*u,r=.26+(2.29-.48*sin(a)+.06*cos(19*a))*v;
+ return [r*cos(a),-1.82+v*(2.51-1.96*sin(a)),r*sin(a)*.64-.25*v]
+},()=>charcoal);
 stiffness=0;
+for(let j=0;j<8;j++){
+ grid(18,10,(u,v)=>{
+ let a=j*T/8+(u-.5)*1.13+.25*v,r=.29+v*(.86+.11*sin(9*u+j));
+ return [r*cos(a),-1.77-v*(2.02+.19*sin(j*3)-.51*Math.abs(u-.5)),r*sin(a)*.72]
+ },(u,v)=>mul(charcoal,.8+.47*u))
+}
+// Two gold filigree butterflies in relief
+function butterfly(origin,angle,size){
+ tube(add(origin,[0,-.06,-1.33]),origin,.014,[.75,.48,.14]);
+ stiffness=.69;
+ function at(x,y,z){return add(origin,mul([x*cos(angle)-y*sin(angle),x*sin(angle)+y*cos(angle),z],size))}
+ for(let sign of [-1,1]){
+  for(let upper of [true,false]){
+   grid(20,12,(u,v)=>{
+    let a=upper?.06+1.14*u:-1.15+1.19*u;
+    let r=(upper?.89:.63)*(.43+.56*Math.pow(Math.max(0,sin(PI*u)),.55))*(.04+.96*v);
+    return at(sign*r*cos(a)*.83,r*sin(a),r*(sign>0?.44:.66)+.044*sin(v*PI))
+   },()=>[-1,.74,.21])
+  }
+  tube(at(0,.13,0),at(.135*sign,.39,.055),.009,gold)
+ }
+ tube(at(0,-.24,0),at(0,.22,0),.035,gold)
+}
+butterfly([-1.67,2.28,1.36],-.49,.89);
+butterfly([1.98,1.70,1.42],.56,1.04);
+stiffness=0;
+grid(32,4,(u,v)=>[.34*cos(T*u),-1.94+.28*v,.31*sin(T*u)],()=>gold);
+grid(24,8,(u,v)=>[.115*cos(T*u),-1.80+.12*sin(T*u),.22+.70*v],()=>gold);
 for(let sign of [-1,1]){
  ribbon=false;
- grid(10,36,(u,v)=>[sign*(.05+1.08*sin(PI*v)+.1*u),-1.8+.32*sin(T*v)+.32*sin(PI*v)+.3*(u-.5),.36+.28*cos(PI*v)+.08*sin(PI*u)],(u,v)=>mul(gold,.76+.21*sin(PI*u)+.19*cos(T*v)));
- ribbon=true;grid(9,24,(u,v)=>[sign*(.09+v*.93+.12*sin(5*v)+.37*(u-.5)),-1.81-v*(1.25+.19*sign)+.18*Math.abs(2*u-1)*v,.31+.18*sin(8*v+u)],(u,v)=>mul(gold,.86+.18*sin(5*u+v)))
+ grid(10,36,(u,v)=>[sign*(.05+1.01*sin(PI*v)+.1*u),-1.8+.32*sin(T*v)+.32*sin(PI*v)+.3*(u-.5),.89+.16*cos(PI*v)+.08*sin(PI*u)],(u,v)=>mul(gold,.76+.21*sin(PI*u)+.19*cos(T*v)));
+ ribbon=true;grid(9,24,(u,v)=>[sign*(.09+v*.93+.12*sin(5*v)+.37*(u-.5)),-1.81-v*(1.25+.19*sign)+.18*Math.abs(2*u-1)*v,.86+.27*v+.13*sin(8*v+u)],(u,v)=>mul(gold,.86+.18*sin(5*u+v)))
 }
-ribbon=false;grid(20,12,(u,v)=>[.26*cos(T*u)*sin(PI*v),-1.8+.22*cos(PI*v),.48+.24*sin(T*u)*sin(PI*v)],()=>gold);
+ribbon=false;grid(20,12,(u,v)=>[.26*cos(T*u)*sin(PI*v),-1.8+.22*cos(PI*v),.91+.24*sin(T*u)*sin(PI*v)],()=>gold);
 function buffer(type,arr){g.bindBuffer(type,g.createBuffer());g.bufferData(type,arr,g.STATIC_DRAW)}
 buffer(g.ARRAY_BUFFER,new Float32Array(data));
 ['pos','nor','col','uv','flex'].forEach((key,i)=>{let k=g.getAttribLocation(prog,key);g.enableVertexAttribArray(k);g.vertexAttribPointer(k,i>=3?2:3,g.FLOAT,false,52,i===4?44:12*i)});
@@ -156,7 +221,7 @@ let frame=0,last=0,handle=false,inertia=0,lag=0,bounce=0,anchor,previousTap=0;
 let sensor=false,reference=null,tilt=[0,0],timer;
 function draw(moving){
  const [y,p,r,z,x,h]=pose,w=canvas.width,H=canvas.height;
- const unit=z*Math.min(w/(7.35+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/11.6),f=clamp(z-1,0,1)*1.36;
+ const unit=z*Math.min(w/(7.95+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/12.8),f=clamp(z-1,0,1)*1.36;
  g.viewport(0,0,w,H);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
  g.uniform1f(focus,f);g.uniform2f(angle,y,p);g.uniform2f(scale,2*unit/w,2*unit/H);
  g.uniform3f(wrist,r,x,h);g.uniform2f(bend,lag,bounce);
