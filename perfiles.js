@@ -92,16 +92,21 @@ function buildHead(gl,redraw){
   if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(program,h)
  }
  stage(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec2 front,leftSide,rightSide;attribute float angle;
- uniform vec2 axis,fit;varying vec2 f,l,r;varying float theta;
+ uniform vec2 axis,fit,pan;varying vec2 f,l,r;varying float theta;
  void main(){
  vec3 q=p;
  q.xz=mat2(cos(axis.x),-sin(axis.x),sin(axis.x),cos(axis.x))*q.xz;
  q.yz=mat2(cos(axis.y),sin(axis.y),-sin(axis.y),cos(axis.y))*q.yz;
- gl_Position=vec4(q.xy*fit,-q.z/950.,1.);
+ float roll=.35*(1.-smoothstep(.0,1.25,abs(axis.x)));
+ q.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*q.xy;
+ vec2 center=vec2(50.-26.*cos(axis.x)-112.*sin(axis.x)*(1.-smoothstep(.12,1.14,abs(axis.x))),368.-48.*sin(axis.x)*(1.-smoothstep(.18,.86,abs(axis.x))));
+ vec2 world=q.xy*.704+center;
+ world.x=mix(world.x,57.+(q.x+44.*sin(axis.x))*.60,smoothstep(600.,775.,473.-p.y));
+ gl_Position=vec4((world-pan)*fit,-q.z/950.,1.);
  f=front;l=leftSide;r=rightSide;theta=angle;
  }`);
  stage(gl.FRAGMENT_SHADER,`precision highp float;
- varying vec2 f,l,r;varying float theta;uniform sampler2D original,profiles;uniform vec2 axis;
+ varying vec2 f,l,r;varying float theta;uniform float amount;uniform sampler2D original,profiles;uniform vec2 axis;
  void main(){
  float a=abs(axis.x),h=1.-l.y;
  vec3 frontal=texture2D(original,f).rgb;
@@ -114,7 +119,7 @@ function buildHead(gl,redraw){
  float edge=smoothstep(.68,1.09,abs(theta));
  edge=max(edge,smoothstep(.49,.94,abs(theta))*(1.-smoothstep(.31,.40,h)));
  if(nearSide<0.)side=texture2D(profiles,theta<0.?r:l).rgb;
- float hair=1.-smoothstep(.18,.32,h);
+ float hair=1.-smoothstep(.155,.235,h);
  if(nearSide<0.)edge*=1.-smoothstep(.12,.64,a);
  fade=max(fade,hair*smoothstep(.19,.95,a)*smoothstep(-.54,.18,nearSide));
  fade=max(fade,smoothstep(1.31,1.56,a));
@@ -122,10 +127,11 @@ function buildHead(gl,redraw){
  float weight=mix(fade,1.,edge);
  weight=mix(weight,smoothstep(.52,.92,abs(theta)),(1.-smoothstep(.03,.31,a))*smoothstep(.27,.37,h)*(1.-smoothstep(.38,.45,h)));
  if(nearSide<0.)weight*=1.-smoothstep(.15,.37,a)*(1.-smoothstep(1.34,1.49,a))*smoothstep(.25,.34,h)*(1.-smoothstep(.61,.72,h));
- if(h<.32)weight=max(weight,(1.-smoothstep(.12,.29,h))*smoothstep(.14,.69,a));
+ if(h<.255)weight=max(weight,(1.-smoothstep(.12,.29,h))*smoothstep(.14,.69,a));
  
  weight=max(weight,(1.-smoothstep(.09,.68,a))*smoothstep(.49,.88,abs(theta))*smoothstep(.17,.25,h)*(1.-smoothstep(.44,.51,h)));
- float opacity=smoothstep(.145,.31,l.y)*(1.-smoothstep(.952,.974,l.y));
+ weight*=1.-smoothstep(.185,.245,h)*(1.-smoothstep(.27,.33,h))*(1.-smoothstep(.19,.57,abs(theta)))*(1.-smoothstep(.93,1.37,a));
+ float opacity=amount*smoothstep(.243,.325,l.y)*(1.-smoothstep(.952,.974,l.y));
  float crown=1.-smoothstep(.14,.24,h);
  vec2 hairUV=vec2(.52+sin(theta)*.067,.902-.058*clamp((h-.025)/.165,0.,1.));
  vec3 roots=texture2D(original,hairUV).rgb;
@@ -151,15 +157,15 @@ function buildHead(gl,redraw){
  };
  sideImage.src=profileImage;
  const loc=name=>gl.getUniformLocation(program,name);
- return function(yaw,pitch,zoom){
+ return function(yaw,pitch,fit,x,y,amount){
    if(!ready)return false;
    gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
    for(const [key,n,off] of [['p',3,0],['front',2,12],['leftSide',2,20],['rightSide',2,28],['angle',1,36]]){
     const attr=gl.getAttribLocation(program,key);
     gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,n,gl.FLOAT,false,40,off)
    }
-   const w=canvas.width,h=canvas.height,m=2*Math.min(w/745,h/1050)*zoom;
-   gl.uniform2f(loc('axis'),yaw,pitch);gl.uniform2f(loc('fit'),m/w,m/h);
+   gl.uniform2f(loc('pan'),x,y);gl.uniform1f(loc('amount'),amount);
+   gl.uniform2f(loc('axis'),yaw,pitch);gl.uniform2f(loc('fit'),...fit);
    gl.uniform1i(loc('original'),0);gl.uniform1i(loc('profiles'),1);
    gl.drawElements(gl.TRIANGLES,mesh.tri.length,gl.UNSIGNED_SHORT,0);
    return true;
