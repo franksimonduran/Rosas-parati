@@ -48,16 +48,16 @@ function headModel(){
     const span=67-43*nose+8*bell(0,y-498,1,24);
     sx-=tip*exp(-((x/span)**2));
     const socket=bell(u-71,y-402,48,36),lid=bell(u-71,y-405,27,14);
-    sx+=(18*socket-10*lid-11*bell(u-83,y-352,52,17)-16*bell(u-110,y-457,56,46)-10*bell(u-33,y-503,12,14))*ct;
+    sx+=(10*socket-6*lid-6*bell(u-83,y-352,52,17)-16*bell(u-110,y-457,56,46)-10*bell(u-33,y-503,12,14))*ct;
     sx+=8*bell(u-25,y-510,9,5)*ct;
-    sx+=23*bell(u-53,y-580,27,24)*ct;
+    sx+=11*bell(u-53,y-580,37,27)*ct;
     sx-=6*bell(u-31,y-569,25,10)*ct;
     sx-=5*bell(u-102,y-568,56,79)*ct;
     sx=max(a,sx);
    }
    // At the jaw the plane slopes back to the neck away from the chin.
-   const under=smooth((y-594)/99)*(1-smooth((y-692)/19));
-   if(ct>0)sx+=under*(292-a)*smooth(u/130)*ct;
+   const under=smooth((y-617)/80)*(1-smooth((y-692)/19));
+   if(ct>0)sx+=under*(292-a)*smooth(u/172)*ct;
    const ear=bell(sx-445,y-465,47,76);
    x+=Math.sign(x)*ear*15;
    // Limit the frontal projection to the photographed facial surface.
@@ -66,12 +66,12 @@ function headModel(){
    const before=bounds[m-1],after=bounds[m],q=(v-before[0])/(after[0]-before[0]);
    const limit=(1-q)*before[x<0?1:2]+q*after[x<0?1:2];
    const hair=1-smooth((v+121)/77);
-   const fv=v+31*hair;
+   const fv=v+10*hair;
    let fu=x*.704-6*smooth((v-4)/105);
-   const cap=abs(limit)-4;
+   const cap=abs(limit)-4-(x<0?21:0)*bell(0,y-325,1,70);
    const amt=max(0,abs(fu)-.76*cap);
    fu=(fu<0?-1:1)*(min(abs(fu),.76*cap)+.24*cap*(1-exp(-amt/(.24*cap))));
-   fu=fu+((32+min(99,(v+285)*.85)*st)-fu)*hair;
+   fu=fu+((23+min(120,(v+285)*.95)*st)-fu)*hair*hair;
    const neck=smooth((y-653)/68);
    const px=(520+.938*fu+.346*fv)*(1-neck)+(578+x*.59)*neck;
    const py=(354-.346*fu+.938*fv)*(1-neck)+(556+(y-691)*.35)*neck;
@@ -101,7 +101,8 @@ function buildHead(gl,redraw){
  q.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*q.xy;
  vec2 center=vec2(50.-26.*cos(axis.x)-112.*sin(axis.x)*(1.-smoothstep(.12,1.14,abs(axis.x))),368.-48.*sin(axis.x)*(1.-smoothstep(.18,.86,abs(axis.x))));
  vec2 world=q.xy*.704+center;
- world.x=mix(world.x,57.+(q.x+44.*sin(axis.x))*.60,smoothstep(600.,775.,473.-p.y));
+ world.y+=11.*smoothstep(580.,681.,473.-p.y)*(1.-smoothstep(683.,741.,473.-p.y))*smoothstep(0.,138.,abs(p.x));
+ world.x=mix(world.x,54.+(q.x+32.*sin(axis.x))*.68,smoothstep(648.,795.,473.-p.y));
  gl_Position=vec4((world-pan)*fit,-q.z/950.,1.);
  f=front;l=leftSide;r=rightSide;theta=angle;
  }`);
@@ -110,35 +111,38 @@ function buildHead(gl,redraw){
  void main(){
  float a=abs(axis.x),h=1.-l.y;
  vec3 frontal=texture2D(original,f).rgb;
- vec3 side=texture2D(profiles,axis.x<0.?l:r).rgb;
+ vec2 uv=axis.x<0.?l:r;
+ // Keep projected texture samples inside the chin silhouette.
+ float chin=smoothstep(.638,.682,h)*(1.-smoothstep(.682,.70,h));
+ uv.y+=chin*.014*(1.-smoothstep(.125,.193,min(uv.x,1.-uv.x)));
+ uv.x+=(axis.x<0.?1.:-1.)*.030*smoothstep(.655,.709,h)*(1.-smoothstep(.18,.26,min(uv.x,1.-uv.x)));
+ float margin=smoothstep(.665,.685,h)*(1.-smoothstep(.178,.213,min(uv.x,1.-uv.x)));
+ uv.x=mix(uv.x,axis.x<0.?.224:.783,margin);
+ vec3 side=texture2D(profiles,uv).rgb;
  float nearSide=theta*(axis.x<0.?1.:-1.);
- float fade=smoothstep(.7,1.37,a);
- fade*=smoothstep(-.09,.29,nearSide);
- float cheek=smoothstep(.38,1.14,nearSide);
- fade=max(fade,cheek*smoothstep(.12,.68,a));
- float edge=smoothstep(.68,1.09,abs(theta));
- edge=max(edge,smoothstep(.49,.94,abs(theta))*(1.-smoothstep(.31,.40,h)));
- if(nearSide<0.)side=texture2D(profiles,theta<0.?r:l).rgb;
- float hair=1.-smoothstep(.155,.235,h);
- if(nearSide<0.)edge*=1.-smoothstep(.12,.64,a);
- fade=max(fade,hair*smoothstep(.19,.95,a)*smoothstep(-.54,.18,nearSide));
- fade=max(fade,smoothstep(1.31,1.56,a));
- if(h>.63)fade=max(fade,smoothstep(.37,1.16,a)*smoothstep(-.18,.32,nearSide));
- float weight=mix(fade,1.,edge);
- weight=mix(weight,smoothstep(.52,.92,abs(theta)),(1.-smoothstep(.03,.31,a))*smoothstep(.27,.37,h)*(1.-smoothstep(.38,.45,h)));
- if(nearSide<0.)weight*=1.-smoothstep(.15,.37,a)*(1.-smoothstep(1.34,1.49,a))*smoothstep(.25,.34,h)*(1.-smoothstep(.61,.72,h));
- if(h<.255)weight=max(weight,(1.-smoothstep(.12,.29,h))*smoothstep(.14,.69,a));
- 
- weight=max(weight,(1.-smoothstep(.09,.68,a))*smoothstep(.49,.88,abs(theta))*smoothstep(.17,.25,h)*(1.-smoothstep(.44,.51,h)));
- weight*=1.-smoothstep(.185,.245,h)*(1.-smoothstep(.27,.33,h))*(1.-smoothstep(.19,.57,abs(theta)))*(1.-smoothstep(.93,1.37,a));
- float opacity=amount*smoothstep(.243,.325,l.y)*(1.-smoothstep(.952,.974,l.y));
- float crown=1.-smoothstep(.14,.24,h);
- vec2 hairUV=vec2(.52+sin(theta)*.067,.902-.058*clamp((h-.025)/.165,0.,1.));
- vec3 roots=texture2D(original,hairUV).rgb;
+ // Favor the source around both eyes and the mouth until they turn away.
+ float temple=smoothstep(.37,.693,nearSide);
+ float cheek=smoothstep(.29,.76,nearSide);
+ float profile=smoothstep(.95,1.43,a);
+ float eyes=smoothstep(.335,.388,h)*(1.-smoothstep(.423,.48,h));
+ float lips=smoothstep(.46,.53,h)*(1.-smoothstep(.58,.63,h));
+ float weight=mix(temple,smoothstep(.56,.805,nearSide),max(eyes,lips));
+ weight=max(weight,cheek*smoothstep(.51,1.18,a)*(1.-max(lips,eyes)));
+ weight=max(weight,profile*smoothstep(-.1,.29,nearSide));
+ weight=max(weight,smoothstep(1.28,1.54,a));
+ float jaw=smoothstep(.573,.672,h);
+ weight=mix(weight,1.,jaw*smoothstep(.18,.85,a));
+ float crown=1.-smoothstep(.14,.215,h);
+ weight=max(weight,crown*smoothstep(.14,.72,a));
+ weight=max(weight,smoothstep(.34,.65,nearSide)*(1.-smoothstep(.22,.31,h)));
+ if(nearSide<0.)weight=max(weight,smoothstep(.48,.85,-nearSide)*(1.-smoothstep(.16,.61,a)));
+ float neck=smoothstep(.624,.73,h);
+ float rim=smoothstep(.65,1.42,abs(theta+axis.x));
+ float opacity=amount*smoothstep(.244,.342,l.y-.055*neck*rim)*(1.-smoothstep(.952,.974,l.y));
  vec3 rgb=mix(frontal,side,weight);
- float flyaway=smoothstep(.19,.39,rgb.r)*(1.-smoothstep(.16,.214,h))*(1.-smoothstep(.91,1.41,a));
- rgb=mix(rgb,roots,max(flyaway,crown*(1.-smoothstep(.25,1.15,a))*.72));
- 
+ vec3 roots=texture2D(profiles,vec2(.305+.075*sin(theta),.81+.085*(.5-h*5.))).rgb;
+ float patch=(1.-smoothstep(.148,.193,h))*smoothstep(.11,.29,rgb.r);
+ rgb=mix(rgb,roots,patch);
  gl_FragColor=vec4(rgb*opacity,opacity);
  }`);
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
