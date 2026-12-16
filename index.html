@@ -11,33 +11,28 @@ p{font:14px system-ui;color:#f2cfc7;margin:6px 0}
 footer{bottom:max(2%,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:9px}
 button{pointer-events:auto;cursor:pointer;color:inherit;font:500 14px system-ui;border:1px solid #ffd9bc40;background:#291020dc;border-radius:40px;min-height:44px;min-width:44px;padding:0 15px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button:hover{border-color:#ffe3ca}button:active{transform:scale(.96)}
-.row{display:flex;gap:7px;align-items:center}
 
-#home{padding:0}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #motion[aria-pressed=true]{color:#491427;background:#ffd8ba}
 footer p{font-size:12px;margin:0;color:#dfc3bd}
-#grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s infinite}
+#grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s 2 forwards}
 @keyframes pulse{0%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
 @media(max-height:530px){header{width:25%;top:30%;left:1%}header small,footer p{display:none}footer{right:1%;width:24%;bottom:20%}.row{flex-wrap:wrap;justify-content:center}}
 @media(max-width:365px){button{padding:0 10px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){#grip{animation:none}}
-#expand{position:absolute;right:12px;top:12px;z-index:3;padding:0;background:#1a0e1638}
-body.clean :is(header,footer,#grip,#expand,#portrait){display:none}
-#portrait{position:absolute;top:14px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:24px;border:1px solid #ffdcac52;background:#271221b0;color:#ffe6c9;text-decoration:none;font:13px system-ui}
+@media(prefers-reduced-motion:reduce){#grip{display:none}}
 @media(max-width:360px){#portrait{padding:0 10px}#portrait svg{display:none}header small{letter-spacing:1px}}
 @media(max-height:530px){#portrait{top:6px}}
+#portrait,#motion{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:4;color:#ffe6c9;background:none;border:none;padding:0 10px;height:44px;display:flex;align-items:center;text-decoration:none;font:14px system-ui}
+#portrait{left:7px}#motion{right:7px}
+@media(max-width:400px){header{top:8%}h1{font-size:39px}}
 </style>
-<a id="portrait" href="retrato.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Retrato</a>
-<button id="expand" aria-label="Ver solo el ramo. Toca dos veces para salir." title="Ver solo el ramo"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+<a id="portrait" href="retrato.html">Retrato →</a>
 <header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
 <canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar e inclinar." tabindex="0"></canvas>
 <div id="grip"></div>
-<footer><div class="row">
-<button id="motion" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg>Inclinar</button>
-<button id="near"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg><span>Acercar</span></button>
-<button id="home" aria-label="Restablecer vista" title="Restablecer vista"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
-</div><p>Toca los pétalos · Gira con un dedo · Acerca con dos</p>
+
+<button id="motion" aria-label="Inclinar con el teléfono" title="Inclinar con el teléfono" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg></button>
+<footer><p>Desliza para girar · Doble toque para acercar o volver</p>
 </footer>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('webgl',{antialias:true});
@@ -267,7 +262,7 @@ if(!g.getExtension('OES_element_index_uint'))throw Error('WebGL indices');
 const full=indices.length,low=fast.length;
 buffer(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices.concat(fast)));
 indices=fast=data=null;
-const $=id=>document.getElementById(id), near=$('near'),motion=$('motion'),grip=$('grip');
+const $=id=>document.getElementById(id), motion=$('motion'),grip=$('grip');
 const loc=k=>g.getUniformLocation(prog,k), angle=loc('angle'),scale=loc('scale'),focus=loc('focus'),wrist=loc('wrist'),bend=loc('bend');
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -323,13 +318,12 @@ function step(t){
 }
 function zoomTo(z){
  goal[3]=clamp(z,.75,3);
- near.querySelector('span').textContent=goal[3]>1.2?'Alejar':'Acercar';wake()
+ wake()
 }
-near.onclick=()=>zoomTo(goal[3]>1.2?1:2.25);
+function toggleZoom(){if(Math.abs(goal[3]-1)>.03||Math.abs(goal[0])>.05||Math.abs(goal[1])>.05)reset();else zoomTo(2.25)}
 function reset(){
  pose[0]=Math.atan2(sin(pose[0]),cos(pose[0]));tapStart=-10000;inertia=0;reference=null;tilt=[0,0];speed.fill(0);rest.forEach((x,i)=>goal[i]=x);zoomTo(1)
 }
-$('home').onclick=reset;
 canvas.onwheel=e=>{e.preventDefault();zoomTo(goal[3]*Math.exp(-e.deltaY*.001))};
 const distance=()=>Math.hypot(...sub(...Array.from(fingers.values()).slice(0,2)));
 canvas.onpointerdown=e=>{
@@ -366,7 +360,7 @@ function release(e){
  goal[2]=goal[4]=goal[5]=0;
  if(handle)goal[1]=0;
  if(anchor.tap&&e.type==='pointerup'&&e.timeStamp-anchor.t<320){
- if(previousTap&&e.timeStamp-previousTap<350){if(document.body.classList.contains("clean"))exitClean();else near.click();previousTap=0}
+ if(previousTap&&e.timeStamp-previousTap<350){toggleZoom();previousTap=0}
  else {
  previousTap=e.timeStamp;
  tap=[(e.clientX-canvas.clientWidth/2)/screenUnit,(canvas.clientHeight/2-e.clientY)/screenUnit];
@@ -378,22 +372,12 @@ function release(e){
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
 canvas.onkeydown=e=>{
  if(e.key==='Home')reset();
- else if(e.key==='Enter')near.click();
+ else if(e.key==='Enter')toggleZoom();
  else if(e.key.startsWith('Arrow')){
  e.preventDefault();goal[0]+=(e.key==='ArrowRight')*.25-(e.key==='ArrowLeft')*.25;
  goal[1]=clamp(goal[1]+(e.key==='ArrowDown')*.15-(e.key==='ArrowUp')*.15,-1.15,1.15);wake()
  }
 };
-function exitClean(){
- document.body.classList.remove('clean');
- if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-}
-$('expand').onclick=async()=>{
- document.body.classList.add('clean');canvas.focus();
- if(document.documentElement.requestFullscreen)try{await document.documentElement.requestFullscreen()}catch{}
-};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exitClean()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')exitClean()});
 const hint=document.querySelector('header p'),initial=hint.textContent;
 function orient(e){
  if(!sensor||e.beta==null||e.gamma==null)return;
@@ -423,3 +407,4 @@ if(window.DeviceOrientationEvent&&matchMedia('(pointer:coarse)').matches){
  }
 }
 </script></html>
+
