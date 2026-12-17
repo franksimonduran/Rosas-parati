@@ -14,6 +14,8 @@ button:hover{border-color:#ffe3ca}button:active{transform:scale(.96)}
 
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #motion[aria-pressed=true]{color:#491427;background:#ffd8ba}
+#dedicatoria{position:absolute;left:50%;bottom:max(8%,calc(env(safe-area-inset-bottom) + 40px));transform:translateX(-50%);z-index:5;width:min(88vw,370px);padding:17px 42px 19px;border:1px solid #e9bd9160;border-radius:18px;background:#261320ed;box-shadow:0 10px 32px #12070fb0;color:#fff1df;backdrop-filter:blur(12px)}
+#dedicatoria[hidden]{display:none}#dedicatoria small{display:block;color:#eabca0;letter-spacing:2px;font-size:9px}#dedicatoria p{font:italic 22px/1.3 Georgia,serif;color:#fff3e8;margin:9px 0 0}#cerrar-frase{position:absolute;right:4px;top:3px;padding:0;border:0;background:transparent;color:#f9ded3;font-size:23px} @media(max-height:530px){#dedicatoria{bottom:12px;padding:10px 42px 12px}#dedicatoria p{font-size:17px}}
 footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 #grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s 2 forwards}
 @keyframes pulse{0%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
@@ -26,11 +28,12 @@ footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 @media(max-width:400px){header{top:8%}h1{font-size:39px}}
 </style>
 <header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
-<canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar y Enter para acercar o volver." tabindex="0"></canvas>
+<canvas id="ramo" aria-label="Ramo en 3D. Toca una rosa para leer una frase. Usa las flechas para girar, Enter para acercar y las teclas corchetes para leer las frases." tabindex="0"></canvas>
 <div id="grip"></div>
 
 <button id="motion" aria-label="Inclinar con el teléfono" title="Inclinar con el teléfono" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg></button>
-<footer><p>Desliza para girar · Toca dos veces una rosa</p>
+<section id="dedicatoria" hidden aria-live="polite" aria-atomic="true"><small>PARA TI</small><p id="texto-frase"></p><button id="cerrar-frase" aria-label="Cerrar dedicatoria">×</button></section>
+<footer><p>Toca una rosa para leer · Dos toques para acercar</p>
 </footer>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('webgl',{antialias:true});
@@ -54,8 +57,8 @@ if((col.b<0.||col.r>col.g*3.)&&touch.z>0.){
  p.z-=response*.105;
 }
 gl_Position=vec4(p.xy*scale,-p.z*.09,1.-p.z*.027);n=turn(nor);n.xy=mat2(cos(wrist.x),sin(wrist.x),-sin(wrist.x),cos(wrist.x))*n.xy;c=col;st=uv;}`);
-shader(g.FRAGMENT_SHADER,`precision highp float;varying vec2 st;varying vec3 c,n;
-void main(){vec3 N=normalize(n);if(N.z<0.)N=-N;float l=dot(N,normalize(vec3(-.55,.78,.48)));
+shader(g.FRAGMENT_SHADER,`precision highp float;varying vec2 st;varying vec3 c,n;uniform vec4 seleccion;
+void main(){if(seleccion.a>0.){gl_FragColor=seleccion;return;}vec3 N=normalize(n);if(N.z<0.)N=-N;float l=dot(N,normalize(vec3(-.55,.78,.48)));
 float edge=pow(1.-abs(N.z),3.);float shine=pow(max(dot(N,normalize(vec3(-.35,.55,.85))),0.),14.);
 float u=st.x,v=st.y;
 float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
@@ -232,12 +235,12 @@ const nearby=flowers.map(f=>flowers.filter(o=>o!==f&&Math.hypot(...sub(o.p,f.p))
 for(const [i,f] of flowers.entries()){
  white=f.ivory;
  stiffness=.48+.045*sin(3*i);
- let start=used;petals=true;
+ let start=used;f.firstIndex=full;petals=true;
  const planes=nearby[i].map(o=>{
    const [x,y,z]=sub(o.p,f.p), d=x*x+y*y+z*z;
    return [x/d,y/d,z/d,f.size/(f.size+o.size)];
  });
- const base=rose(f.p,f.axis,f.size);
+ const base=rose(f.p,f.axis,f.size);f.indexCount=full-f.firstIndex;
  // Bake contact darkening into the petal colors at neighboring blooms.
  for(let k=start;k<used;k+=13){
    // Each petal bends inward when pressed against another flower.
@@ -366,6 +369,45 @@ let detail=[0,1.36];
 let tap=[0,0],tapStart=-10000,strength=0,screenUnit=1;
 let frame=0,last=0,handle=false,inertia=0,lag=0,bounce=0,anchor,previousTap=0;
 let sensor=false,reference=null,tilt=[0,0],timer;
+const frases=["Eres mi lugar favorito.", "Contigo, todo florece.", "Mi corazón sonríe por ti.", "Te elegiría una y otra vez.", "Tu sonrisa ilumina mis días.", "A tu lado, todo es más bonito.", "Eres mi pensamiento favorito.", "Mi abrazo favorito siempre será el tuyo.", "Gracias por existir en mi vida.", "Te quiero más de lo que imaginas.", "Eres mi pedacito de felicidad.", "Mi corazón encontró su hogar en ti.", "Cada día te quiero un poquito más.", "Tu mirada hace especial mi mundo.", "Contigo quiero compartir mis días.", "Eres la razón de muchas sonrisas.", "Mi día mejora cuando pienso en ti.", "Eres el regalo más bonito de mi vida.", "Amo la calma que siento contigo.", "Tu amor hace florecer mi corazón.", "Mi lugar seguro está a tu lado.", "Eres mi casualidad más hermosa.", "Cada instante contigo es un tesoro.", "Tu felicidad también es la mía.", "En tus abrazos encuentro paz.", "Eres mi historia favorita.", "Contigo quiero seguir soñando.", "Tu sonrisa es mi luz favorita.", "Me encanta la vida cuando estás en ella.", "Mi corazón te reconoce siempre.", "Eres mi mejor pensamiento al despertar.", "A tu lado encuentro mi alegría.", "Tu amor hace bonito lo sencillo.", "Me haces sonreír sin darme cuenta.", "Quiero cuidarte con todo mi corazón.", "A tu lado me siento en casa.", "Eres mi motivo para sonreír.", "Te llevo conmigo en cada latido.", "Mi cariño por ti crece cada día.", "Eres una flor en mi vida.", "Quiero regalarte mil sonrisas.", "Me gusta el mundo cuando estás cerca.", "Eres mi abrazo en los días difíciles.", "Cada rosa lleva un poquito de mi amor.", "Me haces creer en los momentos bonitos.", "Gracias por llenar mi vida de ternura.", "Contigo, hasta el silencio es hermoso.", "Eres mi sueño hecho sonrisa.", "Me encanta caminar la vida contigo.", "Tu voz alegra mi corazón.", "Te quiero en mis días y en mis sueños.", "Eres mi detalle favorito de la vida.", "Tu amor es mi primavera.", "Me haces muy feliz con solo ser tú.", "Mi corazón late feliz por ti.", "Eres el cariño que siempre soñé.", "Quiero verte sonreír siempre.", "A tu lado, cada día vale más.", "Mi amor por ti florece sin prisa.", "Eres mi hoy y mi ilusión de mañana.", "Esta rosa lleva un beso para ti."];
+const dedicatoria=$('dedicatoria'),textoFrase=$('texto-frase');
+let tapTimer=0,seleccionada=-1,pickBuffer=null,pickTexture=null,pickDepth=null,pickW=0,pickH=0;
+function mostrarFrase(i){if(i<0||i>=flowers.length)return;seleccionada=i;textoFrase.textContent=frases[i];dedicatoria.hidden=false}
+function cerrarFrase(){dedicatoria.hidden=true}
+$('cerrar-frase').onclick=cerrarFrase;
+function elegirRosa(clientX,clientY){
+ const rect=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height;
+ if(!w||!h)return -1;
+ const x=Math.floor((clientX-rect.left)*w/rect.width),y=Math.floor((rect.bottom-clientY)*h/rect.height);
+ const left=Math.max(0,x-4),bottom=Math.max(0,y-4),width=Math.min(w-left,9),height=Math.min(h-bottom,9);
+ if(x<0||x>=w||y<0||y>=h)return -1;
+ if(!pickBuffer){pickBuffer=g.createFramebuffer();pickTexture=g.createTexture();pickDepth=g.createRenderbuffer()}
+ g.bindFramebuffer(g.FRAMEBUFFER,pickBuffer);
+ if(w!==pickW||h!==pickH){
+  pickW=w;pickH=h;g.bindTexture(g.TEXTURE_2D,pickTexture);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.NEAREST);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);
+  g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,pickTexture,0);
+  g.bindRenderbuffer(g.RENDERBUFFER,pickDepth);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT16,w,h);
+  g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,pickDepth);
+ }
+ if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE){g.bindFramebuffer(g.FRAMEBUFFER,null);return -1}
+ // Reuse the actual scene and depth buffer so hidden roses cannot be selected.
+ const color=loc('seleccion');g.enable(g.SCISSOR_TEST);g.scissor(left,bottom,width,height);
+ g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+ g.uniform4f(color,0,0,0,1);g.drawElements(g.TRIANGLES,full,g.UNSIGNED_INT,0);
+ g.depthFunc(g.LEQUAL);
+ flowers.forEach((flower,i)=>{g.uniform4f(color,(i+1)/255,0,0,1);g.drawElements(g.TRIANGLES,flower.indexCount,g.UNSIGNED_INT,flower.firstIndex*4)});
+ const pixels=new Uint8Array(width*height*4);g.readPixels(left,bottom,width,height,g.RGBA,g.UNSIGNED_BYTE,pixels);
+ g.depthFunc(g.LESS);g.uniform4f(color,0,0,0,0);g.disable(g.SCISSOR_TEST);g.bindFramebuffer(g.FRAMEBUFFER,null);
+ let best=-1,bestD=Infinity;
+ for(let row=0;row<height;row++)for(let col=0;col<width;col++){
+  let id=pixels[(row*width+col)*4]-1,d=(left+col-x)**2+(bottom+row-y)**2;
+  if(id>=0&&id<flowers.length&&d<bestD){best=id;bestD=d}
+ }
+ return best;
+}
+
 function draw(moving){
  const [y,p,r,z,x,h]=pose,w=canvas.width,H=canvas.height;
  const unit=z*Math.min(w/(7.60+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/12.65),amount=clamp((z-1)*.85,0,1),f=amount*detail[1];
@@ -441,10 +483,11 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  let prev=fingers.get(e.pointerId);if(!prev)return;
  let d=fingers.size===2?distance():0,x=e.clientX,y=e.clientY;
+ if(fingers.size===2){clearTimeout(tapTimer);previousTap=0;}
  fingers.set(e.pointerId,[x,y]);
  if(fingers.size===2){if(d>2)zoomTo(goal[3]*distance()/d);return}
  let dx=x-prev[0],dy=y-prev[1],m=Math.min(innerWidth,innerHeight);
- if(Math.hypot(x-anchor.x,y-anchor.y)>6)anchor.tap=false;
+ if(Math.hypot(x-anchor.x,y-anchor.y)>6){anchor.tap=false;clearTimeout(tapTimer);previousTap=0;}
  if(handle){
  goal[2]=clamp(goal[2]-dx*1.8/m,-.72,.72);
  goal[4]=clamp(goal[4]+dx*1.35/m,-.68,.68);
@@ -463,8 +506,11 @@ function release(e){
  goal[2]=goal[4]=goal[5]=0;
  if(handle)goal[1]=0;
  if(anchor.tap&&e.type==='pointerup'&&e.timeStamp-anchor.t<320){
- if(previousTap&&e.timeStamp-previousTap.time<380&&Math.hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<40){toggleZoom(tap);previousTap=0}
+ if(previousTap&&e.timeStamp-previousTap.time<380&&Math.hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<40){clearTimeout(tapTimer);cerrarFrase();toggleZoom(tap);previousTap=0}
  else {
+ clearTimeout(tapTimer);
+ const tapX=e.clientX,tapY=e.clientY;
+ tapTimer=setTimeout(()=>{const roseIndex=elegirRosa(tapX,tapY);if(roseIndex<0)cerrarFrase();else mostrarFrase(roseIndex)},390);
  previousTap={time:e.timeStamp,x:e.clientX,y:e.clientY};
  tap=[(e.clientX-canvas.clientWidth/2)/screenUnit,(canvas.clientHeight/2-e.clientY)/screenUnit];
  tapStart=performance.now();
@@ -474,7 +520,9 @@ function release(e){
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
 canvas.onkeydown=e=>{
- if(e.key==='Home')reset();
+ if(e.key==='Home'){cerrarFrase();reset()}
+ else if(e.key==='Escape')cerrarFrase();
+ else if(e.key==='['||e.key===']'){e.preventDefault();mostrarFrase((seleccionada+(e.key===']'?1:60)+61)%61)}
  else if(e.key==='Enter')toggleZoom();
  else if(e.key.startsWith('Arrow')){
  e.preventDefault();goal[0]+=(e.key==='ArrowRight')*.25-(e.key==='ArrowLeft')*.25;
