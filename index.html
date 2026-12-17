@@ -14,8 +14,28 @@ button:hover{border-color:#ffe3ca}button:active{transform:scale(.96)}
 
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #motion[aria-pressed=true]{color:#491427;background:#ffd8ba}
-#dedicatoria{position:absolute;left:50%;bottom:max(8%,calc(env(safe-area-inset-bottom) + 40px));transform:translateX(-50%);z-index:5;width:min(88vw,370px);padding:17px 42px 19px;border:1px solid #e9bd9160;border-radius:18px;background:#261320ed;box-shadow:0 10px 32px #12070fb0;color:#fff1df;backdrop-filter:blur(12px)}
-#dedicatoria[hidden]{display:none}#dedicatoria small{display:block;color:#eabca0;letter-spacing:2px;font-size:9px}#dedicatoria p{font:italic 22px/1.3 Georgia,serif;color:#fff3e8;margin:9px 0 0}#cerrar-frase{position:absolute;right:4px;top:3px;padding:0;border:0;background:transparent;color:#f9ded3;font-size:23px} @media(max-height:530px){#dedicatoria{bottom:12px;padding:10px 42px 12px}#dedicatoria p{font-size:17px}}
+#dedicatoria{
+ position:absolute;z-index:5;left:50%;bottom:max(7.2%,calc(env(safe-area-inset-bottom) + 38px));
+ width:min(86vw,360px);transform:translateX(-50%);overflow:hidden;
+ padding:24px 32px 21px;border:1px solid #d0a982;border-radius:5px;
+ color:#4e272a;background:linear-gradient(145deg,#fffaf0 0%,#f4e7d8 100%);
+ box-shadow:0 20px 48px #10070db8,0 2px 8px #180c0d45;text-align:center;
+ animation:card-appear .35s ease-out both;
+}
+#dedicatoria[hidden]{display:none}
+#dedicatoria:before{content:"";position:absolute;inset:6px;border:1px solid #c6a27e74;pointer-events:none}
+.card-top{display:flex;align-items:center;justify-content:center;gap:10px;color:#a77759}
+.card-top:before,.card-top:after{content:"";width:26px;height:1px;background:#c59c78}
+.card-top svg{width:18px;height:18px;stroke:#a97258;stroke-width:1.3}
+#dedicatoria small{display:block;margin-top:10px;color:#946c59;font:600 9px/1.2 system-ui,sans-serif;letter-spacing:2.8px}
+#dedicatoria p{position:relative;color:#522d31;font:italic 23px/1.32 Georgia,serif;letter-spacing:.05px;margin:13px 0 17px;overflow-wrap:anywhere}
+.card-bottom{display:flex;align-items:center;justify-content:center;gap:10px;color:#a17b65;font:600 9px/1 system-ui,sans-serif;letter-spacing:1.7px}
+.card-bottom:before,.card-bottom:after{content:"";width:23px;height:1px;background:#c9a789}
+#cerrar-frase{position:absolute;right:7px;top:6px;width:44px;height:44px;min-width:44px;padding:0;border:0;background:transparent;border-radius:50%;color:#7a5551;font:300 25px/1 system-ui;}
+#cerrar-frase:hover{background:#7c4a3210;color:#512a29}#cerrar-frase:focus-visible{outline:2px solid #8a5d48;outline-offset:-5px}
+@keyframes card-appear{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-height:530px){#dedicatoria{bottom:10px;width:min(78vw,370px);padding:12px 35px 12px}#dedicatoria small{margin-top:4px}#dedicatoria p{font-size:18px;margin:6px 0 8px}.card-top svg{height:14px}}
+@media(prefers-reduced-motion:reduce){#dedicatoria{animation:none}}
 footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 #grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s 2 forwards}
 @keyframes pulse{0%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
@@ -32,7 +52,13 @@ footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 <div id="grip"></div>
 
 <button id="motion" aria-label="Inclinar con el teléfono" title="Inclinar con el teléfono" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg></button>
-<section id="dedicatoria" hidden aria-live="polite" aria-atomic="true"><small>PARA TI</small><p id="texto-frase"></p><button id="cerrar-frase" aria-label="Cerrar dedicatoria">×</button></section>
+<section id="dedicatoria" hidden aria-live="polite" aria-atomic="true">
+ <div class="card-top" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21c-1.2-3-3.8-4.4-5-7.1C4.8 8.7 8 4 12 4s7.2 4.7 5 9.9C15.8 16.6 13.2 18 12 21Z"/><path d="M12 17c-2.5-2.7-4-5.1-3-7.7m3 7.7c2.5-2.7 4-5.1 3-7.7M9 9.3c.8 1 1.8 1.8 3 2.3 1.2-.5 2.2-1.3 3-2.3"/></svg></div>
+ <small>CON TODO MI CARIÑO</small>
+ <p id="texto-frase"></p>
+ <div class="card-bottom" aria-hidden="true"><span>PARA TI</span><span>·</span><span id="numero-rosa"></span></div>
+ <button id="cerrar-frase" type="button" aria-label="Cerrar dedicatoria">×</button>
+</section>
 <footer><p>Toca una rosa para leer · Dos toques para acercar</p>
 </footer>
 <script>
@@ -372,7 +398,7 @@ let sensor=false,reference=null,tilt=[0,0],timer;
 const frases=["Eres mi lugar favorito.", "Contigo, todo florece.", "Mi corazón sonríe por ti.", "Te elegiría una y otra vez.", "Tu sonrisa ilumina mis días.", "A tu lado, todo es más bonito.", "Eres mi pensamiento favorito.", "Mi abrazo favorito siempre será el tuyo.", "Gracias por existir en mi vida.", "Te quiero más de lo que imaginas.", "Eres mi pedacito de felicidad.", "Mi corazón encontró su hogar en ti.", "Cada día te quiero un poquito más.", "Tu mirada hace especial mi mundo.", "Contigo quiero compartir mis días.", "Eres la razón de muchas sonrisas.", "Mi día mejora cuando pienso en ti.", "Eres el regalo más bonito de mi vida.", "Amo la calma que siento contigo.", "Tu amor hace florecer mi corazón.", "Mi lugar seguro está a tu lado.", "Eres mi casualidad más hermosa.", "Cada instante contigo es un tesoro.", "Tu felicidad también es la mía.", "En tus abrazos encuentro paz.", "Eres mi historia favorita.", "Contigo quiero seguir soñando.", "Tu sonrisa es mi luz favorita.", "Me encanta la vida cuando estás en ella.", "Mi corazón te reconoce siempre.", "Eres mi mejor pensamiento al despertar.", "A tu lado encuentro mi alegría.", "Tu amor hace bonito lo sencillo.", "Me haces sonreír sin darme cuenta.", "Quiero cuidarte con todo mi corazón.", "A tu lado me siento en casa.", "Eres mi motivo para sonreír.", "Te llevo conmigo en cada latido.", "Mi cariño por ti crece cada día.", "Eres una flor en mi vida.", "Quiero regalarte mil sonrisas.", "Me gusta el mundo cuando estás cerca.", "Eres mi abrazo en los días difíciles.", "Cada rosa lleva un poquito de mi amor.", "Me haces creer en los momentos bonitos.", "Gracias por llenar mi vida de ternura.", "Contigo, hasta el silencio es hermoso.", "Eres mi sueño hecho sonrisa.", "Me encanta caminar la vida contigo.", "Tu voz alegra mi corazón.", "Te quiero en mis días y en mis sueños.", "Eres mi detalle favorito de la vida.", "Tu amor es mi primavera.", "Me haces muy feliz con solo ser tú.", "Mi corazón late feliz por ti.", "Eres el cariño que siempre soñé.", "Quiero verte sonreír siempre.", "A tu lado, cada día vale más.", "Mi amor por ti florece sin prisa.", "Eres mi hoy y mi ilusión de mañana.", "Esta rosa lleva un beso para ti."];
 const dedicatoria=$('dedicatoria'),textoFrase=$('texto-frase');
 let tapTimer=0,seleccionada=-1,pickBuffer=null,pickTexture=null,pickDepth=null,pickW=0,pickH=0;
-function mostrarFrase(i){if(i<0||i>=flowers.length)return;seleccionada=i;textoFrase.textContent=frases[i];dedicatoria.hidden=false}
+function mostrarFrase(i){if(i<0||i>=flowers.length)return;seleccionada=i;textoFrase.textContent=frases[i];$('numero-rosa').textContent=String(i+1).padStart(2,'0')+' / '+flowers.length;dedicatoria.hidden=false}
 function cerrarFrase(){dedicatoria.hidden=true}
 $('cerrar-frase').onclick=cerrarFrase;
 function elegirRosa(clientX,clientY){
