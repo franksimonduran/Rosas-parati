@@ -20,13 +20,11 @@ footer p{font-size:12px;margin:0;color:#dfc3bd}
 @media(max-height:530px){header{width:25%;top:30%;left:1%}header small,footer p{display:none}footer{right:1%;width:24%;bottom:20%}.row{flex-wrap:wrap;justify-content:center}}
 @media(max-width:365px){button{padding:0 10px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#grip{display:none}}
-@media(max-width:360px){#portrait{padding:0 10px}#portrait svg{display:none}header small{letter-spacing:1px}}
-@media(max-height:530px){#portrait{top:6px}}
-#portrait,#motion{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:4;color:#ffe6c9;background:none;border:none;padding:0 10px;height:44px;display:flex;align-items:center;text-decoration:none;font:14px system-ui}
-#portrait{left:7px}#motion{right:7px}
+@media(max-width:360px){header small{letter-spacing:1px}}
+#motion{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:4;color:#ffe6c9;background:none;border:none;padding:0 10px;height:44px;display:flex;align-items:center;text-decoration:none;font:14px system-ui}
+#motion{right:7px}
 @media(max-width:400px){header{top:8%}h1{font-size:39px}}
 </style>
-<a id="portrait" href="retrato.html">Retrato →</a>
 <header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
 <canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar e inclinar." tabindex="0"></canvas>
 <div id="grip"></div>
