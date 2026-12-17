@@ -14,7 +14,7 @@ button:hover{border-color:#ffe3ca}button:active{transform:scale(.96)}
 
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #motion[aria-pressed=true]{color:#491427;background:#ffd8ba}
-footer p{font-size:12px;margin:0;color:#dfc3bd}
+footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 #grip{position:absolute;pointer-events:none;left:50%;top:66%;width:49px;height:49px;border-radius:50%;border:1px solid #ffe6c5;transform:translate(-50%,-50%);animation:pulse 2s 2 forwards}
 @keyframes pulse{0%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
 @media(max-height:530px){header{width:25%;top:30%;left:1%}header small,footer p{display:none}footer{right:1%;width:24%;bottom:20%}.row{flex-wrap:wrap;justify-content:center}}
@@ -26,11 +26,11 @@ footer p{font-size:12px;margin:0;color:#dfc3bd}
 @media(max-width:400px){header{top:8%}h1{font-size:39px}}
 </style>
 <header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
-<canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar e inclinar." tabindex="0"></canvas>
+<canvas id="ramo" aria-label="Ramo en 3D. Usa las flechas para girar y Enter para acercar o volver." tabindex="0"></canvas>
 <div id="grip"></div>
 
 <button id="motion" aria-label="Inclinar con el teléfono" title="Inclinar con el teléfono" hidden style="display:none" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" transform="rotate(15 12 12)"/><path d="M9 18h1"/></svg></button>
-<footer><p>Desliza para girar · Doble toque para acercar o volver</p>
+<footer><p>Desliza para girar · Toca dos veces una rosa</p>
 </footer>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('webgl',{antialias:true});
@@ -64,16 +64,27 @@ if(c.r<0.){
  vec2 q=vec2(u*5.,v*4.+.35*sin(12.*u));
  float d=length(fract(q)-.5);
  if(u>.055&&u<.945&&v<.925&&v>.22&&abs(d-.31)>.079&&abs(fract(q.x)-.5)<.43)discard;
- outColor=vec3(1.,.69,.19)*(.86+.24*sin(u*25.+v*7.))+.39*shine+.18*edge;
-}else if(c.b<0.){
- float base=c.r*(.84+.26*l+.025*grain);
- outColor=vec3(base,base*c.g,base*(-c.b))+.095*shine+.055*edge+.055*v*v;
-}else if(c.r>c.g*3.){
-float rib=u*103.+2.4*sin(17.*u+2.*v)+.65*sin(v*7.+u*48.);
-float veins=.017*sin(rib)+.013*sin(rib*2.3)+.009*sin(rib*5.2);
-float fuzz=pow(1.-abs(N.z),2.)*(.11+.16*max(l,0.));
-float rim=smoothstep(.94,1.,v);
-outColor=c*(.77+.39*l+veins+.033*grain)+vec3(1.,.63,.55)*(fuzz+.12*shine+.07*rim)*v*v;
+ outColor=vec3(.96,.681,.275)*(.84+.18*sin(u*25.+v*7.))+.39*shine+.18*edge;
+}else if(c.b<0.||c.r>c.g*3.){
+ // Light passing through thin rims, broad velvet sheen, branching veins.
+ bool ivory=c.b<0.;
+ float s=2.*u-1.,h=v*(1.66-.66*v);
+ float rib=62.*s*(1.+.14*h)+1.6*sin(9.*s+3.*h)+.36*sin(18.*s-7.*h);
+ float line=pow(.5+.5*cos(rib),8.);
+ float branches=pow(.5+.5*cos(2.83*rib+sin(rib)*1.7+11.*h),5.);
+ float veins=(.048*line+.025*branches-.012)*smoothstep(.34,.93,h);
+ float rim=smoothstep(.892,1.,v);
+ float diffuse=.84+.192*l+.085*max(0.,l);
+ float velvet=pow(1.-abs(N.z),2.)*(.048+.063*max(l,0.));
+ float glow=(.026*shine+velvet+.074*rim)*h*h;
+ float fibers=veins+.023*(grain-.5);
+ if(ivory){
+   vec3 shell=vec3(1.,c.g,-c.b);
+   shell*=vec3(1.055,1.002,.971);
+   outColor=shell*(.151+.822*c.r)*(.249+.751*diffuse+fibers)+vec3(1.,.96,.895)*(glow+.044*h);
+ }else{
+   outColor=c*(diffuse+fibers)+vec3(1.,.43,.53)*glow+vec3(.034,.008,.014)*h;
+ }
 }else if(c.g>c.r){
 float d=abs(u-.5)*2.,q=abs(fract(10.*v-d*2.2+.34*d*d)-.5);
 float veins=.26*exp(-d*58.)+.12*exp(-q*32.);
@@ -82,116 +93,197 @@ outColor=c*(.6+.46*l+veins+.08*grain)+vec3(.09,.13,.115)*shine;
 gl_FragColor=vec4(outColor,1.);}`);
 g.linkProgram(prog);g.useProgram(prog);g.enable(g.DEPTH_TEST);
 const {sin,cos,PI}=Math,T=2*PI,add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k),sub=(a,b)=>add(a,mul(b,-1)),unit=a=>mul(a,1/(Math.hypot(...a)||1)),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],mix=(a,b,t)=>add(a,mul(sub(b,a),t));
-let stiffness=.7,ribbon=false,fast=[],data=[],indices=[],seed=91;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-function grid(w,h,point,color){
- let start=data.length/13;
+// Fixed-size typed buffers keep mesh generation off the JavaScript array heap.
+// The maximum includes 30 petals per bloom, backing cups, filler, leaves and wrap.
+let stiffness=.7,ribbon=false,seed=91;
+let data=new Float32Array(650000*13),indices=new Uint32Array(3400000),fast=new Uint32Array(760000);
+let used=0,full=0,low=0,petalCount=0;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function normals(start,w,h){
+ const stride=13*(w+1);
  for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
- let u=i/w,v=j/h,p=point(u,v);
- let du=point(u+.0001,v),dv=point(u,v+.0001);
- let ax=du[0]-p[0],ay=du[1]-p[1],az=du[2]-p[2],bx=dv[0]-p[0],by=dv[1]-p[1],bz=dv[2]-p[2];
- let n=unit([ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx]);
- data.push(...p,...n,...color(u,v),u,v,stiffness,ribbon?v*v*2:0);
- let k=start+j*(w+1)+i;
- let dx=w===16?4:w%2===0&&w>=6?2:1,dy=h===8?2:h===12?3:h%2===0&&h>=6?2:1;
- if(i<w&&j<h&&i%dx===0&&j%dy===0){let b=k+dy*(w+1);fast.push(k,k+dx,b,k+dx,b+dx,b)}
- if(i<w&&j<h)indices.push(k,k+1,k+w+1,k+1,k+w+2,k+w+1)
- }}
+  const k=start+j*stride+13*i,L=i?k-13:k,R=i<w?k+13:k,B=j?k-stride:k,F=j<h?k+stride:k;
+  const ax=data[R]-data[L],ay=data[R+1]-data[L+1],az=data[R+2]-data[L+2];
+  const bx=data[F]-data[B],by=data[F+1]-data[B+1],bz=data[F+2]-data[B+2];
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,len=Math.sqrt(x*x+y*y+z*z)||1;
+  data[k+3]=x/len;data[k+4]=y/len;data[k+5]=z/len;
+ }
+}
+function grid(w,h,point,color){
+ const start=used,dx=w===24?3:w===16?4:w%2===0&&w>=6?2:1,dy=h===12?3:h%2===0&&h>=6?2:1;
+ for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
+  const u=i/w,v=j/h,p=point(u,v),c=color(u,v),k=used/13;
+  data[used++]=p[0];data[used++]=p[1];data[used++]=p[2];used+=3;
+  data[used++]=c[0];data[used++]=c[1];data[used++]=c[2];
+  data[used++]=u;data[used++]=v;data[used++]=stiffness;data[used++]=ribbon?v*v*2:0;
+  if(i>=w||j>=h)continue;
+  if(i%dx===0&&j%dy===0){
+   const b=k+dy*(w+1);
+   fast[low++]=k;fast[low++]=k+dx;fast[low++]=b;fast[low++]=k+dx;fast[low++]=b+dx;fast[low++]=b;
+  }
+  indices[full++]=k;indices[full++]=k+1;indices[full++]=k+w+1;
+  indices[full++]=k+1;indices[full++]=k+w+2;indices[full++]=k+w+1;
+ }
+ if(w!==24||h!==10||!petals)normals(start,w,h);
+}
+let petals=false;
+// Measure occlusion in a plane perpendicular to this bloom, after compression.
+// Heights from nearby folds darken the valleys without painting on outlines.
+function innerShadows(start,end,f){
+ const Z=f.axis,X=unit(cross(up,Z)),Y=cross(Z,X),map=new Float32Array(96*96).fill(-2);
+ const depth=new Float32Array((end-start)/13),cell=new Int32Array(depth.length);
+ for(let k=start,j=0;k<end;k+=13,j++){
+  const x=(data[k]-f.p[0])/f.size,y=(data[k+1]-f.p[1])/f.size,z=(data[k+2]-f.p[2])/f.size;
+  const a=Math.round(48+33*(x*X[0]+z*X[2])),b=Math.round(48+33*(x*Y[0]+y*Y[1]+z*Y[2]));
+  const id=b*96+a,d=x*Z[0]+y*Z[1]+z*Z[2];
+  cell[j]=id;depth[j]=d;
+  for(let l=id-96;l<=id+96;l+=96){
+   map[l]=Math.max(map[l],d);map[l-1]=Math.max(map[l-1],d);map[l+1]=Math.max(map[l+1],d);
+  }
+ }
+ const offsets=[3,-3,288,-288,194,-194,190,-190];
+ for(let k=start,j=0;k<end;k+=13,j++){
+  const id=cell[j],d=depth[j];
+  let shade=0;
+  for(let s=0;s<8;s++){
+   const m=offsets[s],rise=Math.max(map[id+m]-d-.018,(map[id+m+m]-d-.04)*.61);
+   shade+=Math.min(1,Math.max(0,rise*6.5));
+  }
+  const light=1.04-.079*shade;
+  data[k+6]*=light;
+  if(f.ivory){data[k+7]*=1-.009*shade;data[k+8]*=1-.021*shade}
+  else {data[k+7]*=light;data[k+8]*=light}
+ }
+ for(let k=start;k<end;k+=25*11*13)normals(k,24,10);
+}
 const green=[.125,.325,.19],gold=[.96,.66,.34],up=[0,1,0];
 function tube(a,b,r,c){let x=unit(cross(sub(b,a),[0,0,1])),y=unit(cross(sub(b,a),x));grid(8,1,(u,v)=>add(mix(a,b,v),add(mul(x,r*cos(T*u)),mul(y,r*sin(T*u)))),()=>c)}
 function leaf(a,b,w,tilt){
  let x=unit(cross(sub(b,a),[tilt,.2,1])),y=unit(cross(x,sub(b,a)));
  grid(4,6,(u,v)=>{let d=2*u-1,s=sin(PI*v);return add(mix(a,b,v),add(mul(x,w*d*s*(1+.04*sin(42*v))),mul(y,w*s*(.6-.43*Math.abs(d)))))},(u,v)=>mul(green,(.68+.42*u)+.23*v))}
 const expPetal=x=>Math.exp(-x*x*92);
+// Each bloom has a tightly wound heart and a looser collar of guard petals.
 function rose(p,axis,size){
- let opening=.8+.28*rand(),X=unit(cross(up,axis)),Y=cross(axis,X),phase=rand()*T;
+ const opening=.59+.68*rand(),X=unit(cross(up,axis)),Y=cross(axis,X),phase=rand()*T;
+ const hand=rand()>.5?1:-1,blush=rand(),count=25+Math.floor(rand()*6);
  function local(a,r,z){
   const x=r*cos(a)*size,y=r*sin(a)*size,h=z*size;
   return [p[0]+X[0]*x+Y[0]*y+axis[0]*h,p[1]+Y[1]*y+axis[1]*h,p[2]+X[2]*x+Y[2]*y+axis[2]*h]
  }
- for(let i=0;i<26;i++){
- let t=i/25,a=phase+2.4*i+.27*rand(),span=(1.74-.89*t)*(.9+.22*rand()),red=[.72+.2*rand(),.021+.048*rand(),.077+.074*rand()];
- let curl=.6+.74*rand(),skew=rand()-.5,delta=rand()*.076,fold=rand()*T;
- grid(16,8,(u,v)=>{
- let d=2*u-1,b=a+d*span+.35*(1-t)*v,lip=v**5,mid=1-d*d;
- let roll=lip*t*curl*(.19+.075*cos(5*d+fold))*(.28+.72*mid);
- let wave=.028*sin(8*d+fold)+.014*sin(15*d+a)+.006*sin(31*d+fold);
- let r=.02+(.06+.83*t)*sin(v*(2.36-.54*t+(1-opening)*1.6))+roll*opening+.047*d*v+.022*mid*v*sin(4*d+a)+wave*lip+.036*t*sin(5*b+phase)*v;
- let z=-.65+v*(1.21-.20*t-.24*d*d+.11*d*skew+delta)+.12*sin(PI*v)-roll*.71+lip*(wave+.044*sin(4*d+a)-.033*expPetal(d-skew));
- return local(b,r,z)},(u,v)=>white?[ (.49+.56*v**1.65)*(.82+.18*t)*(.84+.16*sin(PI*u)),.88+.1*v,-.62-.31*v]:mix(mul(red,(.31+.85*v**1.75)*(.73+.27*t)*(.75+.25*sin(PI*u))),[1,.32,.41],.26*v**12))
+ petalCount+=count;
+ for(let i=0;i<count;i++){
+  const t=i/(count-1),a=phase+hand*(2.39996*i+.28*rand());
+  const width=(1.96-.91*Math.sqrt(t))*(.94+.14*rand());
+  const curl=(.61+.66*rand())*opening,skew=rand()-.5,delta=(rand()-.5)*.173;
+  const fold=rand()*T,scoop=.12+.13*rand(),sizeBias=.97+.103*rand();
+  const pigment=.86+.093*blush+.088*rand(),warmth=.91+.056*rand();
+  const radial=.036+.961*t**1.14,outer=t*t;
+  // Concentrate rows on the thin, recurved lip.
+  grid(24,10,(u,V)=>{
+   const d=2*u-1,d2=d*d,mid=1-d2,v=V*(1.66-.66*V);
+   const lip=v**6,shoulder=v**3,twist=(1-t)*.66;
+   const b=a+hand*(d*width*(.82+.19*v)+twist*v-.12*skew*shoulder);
+   const scallop=.021*sin(8*d+fold)+.012*sin(16*d+a)+.003*sin(29*d+fold);
+   const ridge=.5+.5*cos(5.1*d+fold);
+   const roll=lip*(.01+.291*outer)*curl*(.52+.48*ridge)*(.23+.77*mid);
+   const wrap=(.022+.082*t)*d+.034*t*mid*sin(4*d+fold);
+   const cup=sin(v*(1.94+.37*(1-opening)-.35*t));
+   const r=.012+(radial+wrap)*cup*(1-.062*outer*lip)+roll+lip*scallop*(.25+.75*t)+.057*t*shoulder*sin(3*b+phase)+.028*t*sin(5*b+a)*v;
+   const lobes=.09*sin(3.8*d+fold)-.043*expPetal(d-.6*skew);
+   const height=1.177+.08*sin(PI*t)-.11*(1-t)*(opening-.9)-.132*outer*opening+delta;
+   const z=-.63+v*height+.19*sin(PI*v)-shoulder*(scoop*d2*d2+.075*d2-.117*skew*d)
+      -roll*.78+lip*(scallop+lobes)*(.21+.82*t);
+   return local(b,r,z)
+  },(u,V)=>{
+   const v=V*(1.66-.66*V),light=(.43+.586*v*v)*(.727+.292*Math.sqrt(t))*(.78+.22*sin(PI*u))*sizeBias;
+   return white?[light*1.12,warmth+.034*v,-(.64+.23*v+.058*t)]:
+      [pigment*light,.013+.039*light+.008*blush,.054+.091*light+.025*blush];
+  });
  }
- grid(16,6,(u,v)=>local(T*u,.73*sin(v*PI*.67),-.64+.72*v),()=>white?[.48,.86,-.64]:[.22,.009,.034]);
- let base=local(0,0,-.55);
- for(let j=0;j<6;j++)leaf(base,local(j*T/6,.78,-.17),.14,.3);
+ // A folded calyx and a dark inner cup close the base from every view.
+ petalEnd=used;petals=false;
+ grid(32,10,(u,v)=>local(T*u,.728*sin(v*PI*.667),-.65+.754*v),()=>white?[.41,.81,-.54]:[.19,.006,.026]);
+ const base=local(0,0,-.56);
+ for(let j=0;j<6;j++)leaf(base,local(j*T/6,.47,-.48),.064,.3);
  return base
 }
+let petalEnd;
 let tie=[0,-1.8,0];
 // Five rings on an ellipsoid. Each flower points along its local surface normal.
 let white=false;
 const flowers=[],rings=[1,6,12,18,24];
 for(let j=0;j<rings.length;j++){
  for(let i=0;i<rings[j];i++){
-  const a=T*(i+[0,.2,.65,.08,.55][j])/rings[j];
-  const b=.391*j+(rand()-.5)*.048;
+  const a=T*(i+[0,.2,.65,.08,.55][j])/rings[j]+.69;
+  const b=.391*j+(rand()-.5)*.092;
   const r=2.60*sin(b),x=r*cos(a),z=r*sin(a);
-  const p=[x,1.02+2.24*cos(b)+.075*(rand()-.5),z];
-  const axis=unit([x+.31*(rand()-.5),2.7*cos(b)+.12,z+.31*(rand()-.5)]);
-  const size=[.69,.69,.675,.63,.53][j]*(.96+.08*rand());
+  const p=[x,1.02+2.24*cos(b)+.206*(rand()-.5),z];
+  const axis=unit([x+.69*(rand()-.5),2.7*cos(b)+.28,z+.69*(rand()-.5)]);
+  const size=[.69,.69,.675,.63,.53][j]*(.96+.124*rand());
   flowers.push({p,axis,size,ivory:sin(a*3+j*1.46)+.52*cos(7*a-j)>.16});
  }
 }
 // Dense foliage under the blooms hides the cut stems.
 grid(64,24,(u,v)=>{
- const a=T*u,b=1.88*v,r=(2.36+.04*sin(a*16))*sin(b);
- return [r*cos(a),1.02+2*cos(b),r*sin(a)]
-},(u,v)=>mul(green,.34+.1*sin(48*u)));
+ const a=T*u,b=1.88*v,r=(2.23+.04*sin(a*16))*sin(b);
+ return [r*cos(a),1.02+1.83*cos(b),r*sin(a)]
+},(u,v)=>mul(green,.098+.032*sin(48*u)));
 const nearby=flowers.map(f=>flowers.filter(o=>o!==f&&Math.hypot(...sub(o.p,f.p))<1.57));
 for(const [i,f] of flowers.entries()){
  white=f.ivory;
  stiffness=.48+.045*sin(3*i);
- let start=data.length;
+ let start=used;petals=true;
  const planes=nearby[i].map(o=>{
    const [x,y,z]=sub(o.p,f.p), d=x*x+y*y+z*z;
    return [x/d,y/d,z/d,f.size/(f.size+o.size)];
  });
  const base=rose(f.p,f.axis,f.size);
  // Bake contact darkening into the petal colors at neighboring blooms.
- for(let k=start;k<data.length;k+=13){
+ for(let k=start;k<used;k+=13){
    // Each petal bends inward when pressed against another flower.
    let ao=1;
    const px=data[k]-f.p[0],py=data[k+1]-f.p[1],pz=data[k+2]-f.p[2];
    let extent=0;
    for(const plane of planes){
     const d=(px*plane[0]+py*plane[1]+pz*plane[2])/plane[3];
-    if(d>0)extent+=d**5;
+    if(d>0)extent+=d*d*d*d*d;
    }
    extent=extent**.2;
-   if(extent>.83){
-    const scale=(.83+.166*(1-Math.exp(-6.02*(extent-.83))))/extent;
+   if(extent>.84){
+    const scale=(.84+.26*(1-Math.exp(-3.85*(extent-.84))))/extent;
     data[k]=f.p[0]+px*scale;data[k+1]=f.p[1]+py*scale;data[k+2]=f.p[2]+pz*scale;
    }
    for(const other of nearby[i]){
     const dx=data[k]-other.p[0],dy=data[k+1]-other.p[1],dz=data[k+2]-other.p[2];
     const d=(dx*dx+dy*dy+dz*dz)/(other.size*other.size);
-    if(d<1.65)ao*=.58+.42*Math.min(1,d/1.65);
+    if(d<1.65)ao*=.72+.28*Math.min(1,d/1.65);
    }
    data[k+6]*=ao;
    if(data[k+8]>0){data[k+7]*=ao;data[k+8]*=ao}
  }
+ innerShadows(start,petalEnd,f);
  tube([f.p[0]*.08,-1.8,f.p[2]*.08],base,.03,green);
 }
 // Gypsophila clusters follow the perimeter, including the rear.
 function bud(p,r){
- grid(8,4,(u,v)=>add(p,mul([cos(T*u)*sin(PI*v),cos(PI*v),sin(T*u)*sin(PI*v)],r*(1+.18*sin(5*T*u)))),(u,v)=>mul([1,.98,.93],.84+.19*v))
+ const a=5.62*p[0]+p[2]*7.1;
+ const Z=unit([p[0]+.94*cos(a),1.95+.88*sin(a),p[2]+.91*sin(a)]),X=unit(cross(Z,up)),Y=cross(Z,X);
+ // A five-lobed corolla around a warm, shaded throat.
+ grid(20,3,(u,v)=>{
+  const b=T*u+a,t=.5+.5*cos(5*T*u);
+  const radius=r*(.045+v*(.74+.44*t));
+  return add(p,add(mul(Z,r*(.64*v+.21*t*v+.11*sin(2*b)*v)),add(mul(X,radius*cos(b)),mul(Y,radius*sin(b)))))
+ },(u,v)=>[.72+.43*v,.61+.54*v,.40+.72*v]);
 }
 for(let j=0;j<43;j++){
  const a=T*j/43+.03;
  stiffness=.9+.15*sin(j);
  const root=[2.26*cos(a),.18,2.26*sin(a)];
  tube(tie,root,.012,green);
- leaf(root,[2.94*cos(a+.12),.65,2.94*sin(a+.12)],.21,.5);
+ leaf(root,[2.76*cos(a+.12),.65,2.76*sin(a+.12)],.21,.5);
  for(let i=0;i<5;i++){
- const b=a+(rand()-.5)*.18,r=2.89+.28*rand();
- const end=[r*cos(b),.63+.47*rand(),r*sin(b)];
+ const b=a+(rand()-.5)*.18,r=3.108+.14*rand();
+ const end=[r*cos(b),1.02+.43*rand(),r*sin(b)];
  tube(root,end,.008,[.42,.51,.32]);bud(end,.033+.037*rand());
  const twig=add(mix(root,end,.8),[.14*rand()-.07,.13*rand(),.08]);
  tube(mix(root,end,.47),twig,.006,green);bud(twig,.022+.026*rand());
@@ -205,16 +297,16 @@ for(let layer=0;layer<2;layer++)for(let j=0;j<12;j++){
  function sheet(u,v){
    const t=2*u-1,b=a+.43*t+.28*(1-v);
    const fold=.07*sin(6*t+j)+.045*sin(13*t+j);
-   const r=.32+(2.72+.14*layer+fold-.21*t*t+.06*t)*v**1.45;
-   const y=1.01-.26*layer-.58*Math.abs(t-.05)+.1*t+.095*cos(j*3);
+   const r=.32+(3.14+.094*layer+fold-.064*t*t+.045*t)*v**.676;
+   const y=1.19-.17*layer-.38*Math.abs(t-.05)+.1*t+.095*cos(j*3);
    return [r*cos(b),-1.8+(y+1.8)*v,r*sin(b)]
  }
  grid(24,10,sheet,(u,v)=>mul(charcoal,.71+.32*u+.15*v));
- grid(24,1,(u,v)=>sheet(u,1+v*.012),()=>[.83,.61,.34]);
+ grid(24,1,(u,v)=>sheet(u,1+v*.006),()=>[.83,.61,.34]);
 }
 grid(96,12,(u,v)=>{
- const a=T*u,r=.28+(2.52+.07*cos(a*15))*v;
- return [r*cos(a),-1.81+2.26*v,r*sin(a)]
+ const a=T*u,r=.28+(3.135+.028*cos(a*15))*v**.676;
+ return [r*cos(a),-1.81+2.64*v,r*sin(a)]
 },()=>charcoal);
 stiffness=0;
 for(let j=0;j<10;j++){
@@ -242,8 +334,8 @@ function butterfly(origin,angle,size){
  }
  tube(at(0,-.24,0),at(0,.22,0),.035,gold)
 }
-butterfly([-1.68,2.61,1.80],-.49,.89);
-butterfly([1.89,2.29,1.88],.56,1.04);
+butterfly([-1.87,2.63,1.85],-.49,.8);
+butterfly([2.01,2.49,1.87],.56,.91);
 stiffness=0;
 grid(32,4,(u,v)=>[.34*cos(T*u),-1.94+.28*v,.31*sin(T*u)],()=>gold);
 grid(24,8,(u,v)=>[.115*cos(T*u),-1.80+.12*sin(T*u),.22+.70*v],()=>gold);
@@ -254,11 +346,14 @@ for(let sign of [-1,1]){
 }
 ribbon=false;grid(20,12,(u,v)=>[.26*cos(T*u)*sin(PI*v),-1.8+.22*cos(PI*v),.82+.24*sin(T*u)*sin(PI*v)],()=>gold);
 function buffer(type,arr){g.bindBuffer(type,g.createBuffer());g.bufferData(type,arr,g.STATIC_DRAW)}
-buffer(g.ARRAY_BUFFER,new Float32Array(data));
+buffer(g.ARRAY_BUFFER,data.subarray(0,used));
 ['pos','nor','col','uv','flex'].forEach((key,i)=>{let k=g.getAttribLocation(prog,key);g.enableVertexAttribArray(k);g.vertexAttribPointer(k,i>=3?2:3,g.FLOAT,false,52,i===4?44:12*i)});
 if(!g.getExtension('OES_element_index_uint'))throw Error('WebGL indices');
-const full=indices.length,low=fast.length;
-buffer(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices.concat(fast)));
+if(full>indices.length||low>fast.length||used>data.length)throw Error('Buffer capacity');
+g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());
+g.bufferData(g.ELEMENT_ARRAY_BUFFER,4*(full+low),g.STATIC_DRAW);
+g.bufferSubData(g.ELEMENT_ARRAY_BUFFER,0,indices.subarray(0,full));
+g.bufferSubData(g.ELEMENT_ARRAY_BUFFER,4*full,fast.subarray(0,low));
 indices=fast=data=null;
 const $=id=>document.getElementById(id), motion=$('motion'),grip=$('grip');
 const loc=k=>g.getUniformLocation(prog,k), angle=loc('angle'),scale=loc('scale'),focus=loc('focus'),wrist=loc('wrist'),bend=loc('bend');
@@ -267,21 +362,24 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fingers=new Map();
 // yaw, pitch, roll, zoom, lateral and vertical grip displacement
 const rest=[0,0,0,1,0,0],pose=rest.slice(),goal=rest.slice(),speed=rest.map(()=>0);
+let detail=[0,1.36];
 let tap=[0,0],tapStart=-10000,strength=0,screenUnit=1;
 let frame=0,last=0,handle=false,inertia=0,lag=0,bounce=0,anchor,previousTap=0;
 let sensor=false,reference=null,tilt=[0,0],timer;
 function draw(moving){
  const [y,p,r,z,x,h]=pose,w=canvas.width,H=canvas.height;
- const unit=z*Math.min(w/(7.60+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/12.65),f=clamp(z-1,0,1)*1.36;
+ const unit=z*Math.min(w/(7.60+4.8*Math.abs(sin(r))+1.5*Math.abs(x)),H/12.65),amount=clamp((z-1)*.85,0,1),f=amount*detail[1];
  screenUnit=unit*canvas.clientWidth/w;g.uniform3f(loc("touch"),tap[0],tap[1],strength);g.viewport(0,0,w,H);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
- g.uniform1f(focus,f);g.uniform2f(angle,y,p+.32);g.uniform2f(scale,2*unit/w,2*unit/H);
- g.uniform3f(wrist,r,x,h);g.uniform2f(bend,lag,bounce);
+ g.uniform1f(focus,f);g.uniform2f(angle,y,p+.464);g.uniform2f(scale,2*unit/w,2*unit/H);
+ g.uniform3f(wrist,r,x-amount*detail[0],h);g.uniform2f(bend,lag,bounce);
  g.drawElements(g.TRIANGLES,moving?low:full,g.UNSIGNED_INT,moving?full*4:0);
- grip.style.top=(50+202*unit/H)+'%';
+ grip.style.top=(50+100*(1.8*cos(p+.464)+.86*sin(p+.464))*unit/H)+'%';
  document.querySelector('header').hidden=z>1.18;
+ document.querySelector('footer').hidden=z>1.18;
+ if(!moving&&z<=1.01)detail=[0,1.36];
 }
 function resize(){
- const d=Math.min(1.8,devicePixelRatio,1500/Math.max(innerWidth,innerHeight));
+ const d=Math.min(2.5,devicePixelRatio,2030/Math.max(innerWidth,innerHeight));
  canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;draw(false);
 }
 window.onresize=resize;resize();
@@ -315,10 +413,17 @@ function step(t){
  draw(active);frame=active?requestAnimationFrame(step):0;
 }
 function zoomTo(z){
- goal[3]=clamp(z,.75,3);
+ goal[3]=clamp(z,.75,4.2);
  wake()
 }
-function toggleZoom(){if(Math.abs(goal[3]-1)>.03||Math.abs(goal[0])>.05||Math.abs(goal[1])>.05)reset();else zoomTo(2.25)}
+function toggleZoom(point){
+ if(Math.abs(goal[3]-1)>.03){reset();return}
+ // Compensate for perspective when centering a blossom at the tapped position.
+ if(point&&point[1]>-.58&&point[1]<4.25){
+  detail=[clamp(.94*point[0],-2.92,2.92),clamp(.94*point[1],-.22,3.76)];
+ }else detail=[0,1.36];
+ tapStart=-10000;inertia=0;zoomTo(3.15)
+}
 function reset(){
  pose[0]=Math.atan2(sin(pose[0]),cos(pose[0]));tapStart=-10000;inertia=0;reference=null;tilt=[0,0];speed.fill(0);rest.forEach((x,i)=>goal[i]=x);zoomTo(1)
 }
@@ -358,9 +463,9 @@ function release(e){
  goal[2]=goal[4]=goal[5]=0;
  if(handle)goal[1]=0;
  if(anchor.tap&&e.type==='pointerup'&&e.timeStamp-anchor.t<320){
- if(previousTap&&e.timeStamp-previousTap<350){toggleZoom();previousTap=0}
+ if(previousTap&&e.timeStamp-previousTap.time<380&&Math.hypot(e.clientX-previousTap.x,e.clientY-previousTap.y)<40){toggleZoom(tap);previousTap=0}
  else {
- previousTap=e.timeStamp;
+ previousTap={time:e.timeStamp,x:e.clientX,y:e.clientY};
  tap=[(e.clientX-canvas.clientWidth/2)/screenUnit,(canvas.clientHeight/2-e.clientY)/screenUnit];
  tapStart=performance.now();
  }
