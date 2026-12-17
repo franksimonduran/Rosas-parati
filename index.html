@@ -46,8 +46,23 @@ footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 #motion{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:4;color:#ffe6c9;background:none;border:none;padding:0 10px;height:44px;display:flex;align-items:center;text-decoration:none;font:14px system-ui}
 #motion{right:7px}
 @media(max-width:400px){header{top:8%}h1{font-size:39px}}
+
+body.en-sorpresa #ramo,body.en-sorpresa>header,body.en-sorpresa>footer,body.en-sorpresa>#grip,body.en-sorpresa>#motion{opacity:0;pointer-events:none}
+body.en-sorpresa.mostrar-ramo #ramo,body.en-sorpresa.mostrar-ramo>header,body.en-sorpresa.mostrar-ramo>footer,body.en-sorpresa.mostrar-ramo>#grip,body.en-sorpresa.mostrar-ramo>#motion{opacity:1;transition:opacity .8s ease}
+#sorpresa{position:fixed;inset:0;z-index:20;overflow:hidden;background:radial-gradient(ellipse at 48% 43%,#6d4140 0%,#3b252e 48%,#1b141c 100%);color:#f9e7d4;transition:opacity .6s ease}
+#sorpresa[hidden]{display:none}#sorpresa:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 64%,#f5c58422,transparent 42%),radial-gradient(circle at 20% 25%,#f7ce9b12,transparent 20%)}
+#escena-regalo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
+.sorpresa-texto{position:absolute;z-index:1;top:max(8%,env(safe-area-inset-top));width:100%;padding:0 20px;text-align:center;pointer-events:none;transition:opacity .4s}
+.sorpresa-texto small{font:600 10px system-ui;letter-spacing:3px;color:#e3bf98}.sorpresa-texto h2{font:italic clamp(35px,6vh,55px)/1.1 Georgia,serif;margin:11px 0;color:#fff3e5}.sorpresa-texto p{font:14px/1.5 system-ui;color:#edcfc0}
+.sorpresa-accion{position:absolute;z-index:1;bottom:max(9%,calc(env(safe-area-inset-bottom) + 28px));left:0;width:100%;text-align:center;transition:opacity .4s}
+#abrir-regalo{min-height:49px;padding:0 28px;background:#f3e4d0;color:#58332d;border:1px solid #f6dec2;font:600 12px system-ui;letter-spacing:1px;box-shadow:0 8px 25px #1a0d15a8}
+#abrir-regalo:focus-visible{outline:3px solid #fff4df;outline-offset:4px}.sorpresa-accion span{display:block;margin-top:11px;color:#ddc3b8;font:12px system-ui}
+#sorpresa.abriendo .sorpresa-accion,#sorpresa.abriendo .sorpresa-texto{opacity:0;pointer-events:none}#sorpresa.abriendo{background:transparent;transition:background 1s ease 2.4s}#sorpresa.salida{opacity:0;pointer-events:none}
+#sorpresa.sin-3d #escena-regalo{display:none}#sorpresa.sin-3d .sorpresa-texto p{max-width:250px;margin:auto}
+@media(max-height:520px){.sorpresa-texto{top:16px}.sorpresa-texto h2{font-size:30px;margin:4px 0}.sorpresa-texto p{display:none}.sorpresa-accion{bottom:16px}.sorpresa-accion span{display:none}}
+@media(prefers-reduced-motion:reduce){#sorpresa{transition:none}}
 </style>
-<header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
+<body class="en-sorpresa"><header><small>✧　 61 ROSAS　 ✧</small><h1>Para ti</h1><p>Desliza desde el lazo para inclinar el ramo</p></header>
 <canvas id="ramo" aria-label="Ramo en 3D. Toca una rosa para leer una frase. Usa las flechas para girar, Enter para acercar y las teclas corchetes para leer las frases." tabindex="0"></canvas>
 <div id="grip"></div>
 
@@ -61,8 +76,15 @@ footer[hidden]{display:none}footer p{font-size:12px;margin:0;color:#dfc3bd}
 </section>
 <footer><p>Toca una rosa para leer · Dos toques para acercar</p>
 </footer>
+<div id="sorpresa" role="region" aria-label="Una sorpresa para ti">
+ <canvas id="escena-regalo" aria-hidden="true"></canvas>
+ <div class="sorpresa-texto"><small>UNA SORPRESA PARA TI</small><h2>Con todo mi cariño</h2><p>Un pequeño detalle, lleno de amor.</p></div>
+ <div class="sorpresa-accion"><button id="abrir-regalo" type="button">Abrir mi regalo</button><span>Toca el regalo para descubrirlo</span></div>
+</div>
+<noscript><style>body.en-sorpresa #ramo,body.en-sorpresa>header,body.en-sorpresa>footer{opacity:1}#sorpresa{display:none}</style><p>Activa JavaScript para ver el ramo interactivo.</p></noscript>
+<script defer src="regalo.js?v=1" onerror="document.getElementById('abrir-regalo').onclick=function(){document.body.classList.remove('en-sorpresa');document.getElementById('sorpresa').hidden=true}"></script>
 <script>
-const canvas=document.querySelector('canvas'),g=canvas.getContext('webgl',{antialias:true});
+const canvas=document.querySelector('#ramo'),g=canvas.getContext('webgl',{antialias:true});
 if(!g){document.querySelector('footer').innerText='Abre el archivo en un navegador con WebGL habilitado.';throw Error('WebGL')}
 const prog=g.createProgram();
 function shader(type,s){let h=g.createShader(type);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));g.attachShader(prog,h)}
@@ -583,5 +605,5 @@ if(window.DeviceOrientationEvent&&matchMedia('(pointer:coarse)').matches){
  }catch{stopSensor();hint.textContent='Usa el dedo para inclinar el ramo'}
  }
 }
-</script></html>
+</script></body></html>
 

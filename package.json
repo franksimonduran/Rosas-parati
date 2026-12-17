@@ -1,0 +1,10 @@
+{
+  "name": "rosas-para-ti",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild regalo-entry.js --bundle --minify --legal-comments=inline --outfile=regalo.js"
+  },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": { "esbuild": "0.25.0" }
+}
